@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>七時半 — デザイン案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=IBM+Plex+Mono:wght@400;600&family=Shippori+Mincho:wght@400;800&family=Zen+Old+Mincho:wght@400;900&family=Dela+Gothic+One&family=Murecho:wght@200;400;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: #e9e6df; color: #1d1b18; font-family: 'Zen Kaku Gothic New', sans-serif; }
+  .intro { padding: 32px 24px 8px; max-width: 1700px; margin: 0 auto; }
+  .intro h1 { font-size: 22px; margin: 0 0 6px; font-weight: 900; }
+  .intro p { margin: 0; font-size: 14px; line-height: 1.7; }
+  .board { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; justify-content: center; max-width: 1700px; margin: 0 auto; }
+  .col { width: 390px; max-width: 100%; }
+  .col > header { margin-bottom: 12px; }
+  .col > header b { font-size: 28px; font-family: 'Dela Gothic One', sans-serif; margin-right: 10px; }
+  .col > header span { font-size: 15px; font-weight: 700; }
+  .col > header p { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #4a463f; }
+  .phone { width: 390px; max-width: 100%; overflow: hidden; border: 1px solid #c9c4b8; }
+
+  /* ===== A 発車標 ===== */
+  .a { background: #f7f4ee; color: #141414; font-family: 'Zen Kaku Gothic New', sans-serif; padding: 20px 18px 28px; }
+  .a .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #141414; padding-bottom: 8px; }
+  .a .name { font-weight: 900; font-size: 22px; letter-spacing: .04em; }
+  .a .open { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  .a .head { display: grid; grid-template-columns: 104px 1fr 56px; font-size: 11px; color: #555; padding: 14px 0 6px; border-bottom: 1px solid #141414; }
+  .a .row { display: grid; grid-template-columns: 104px 1fr 56px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid #cfcac0; }
+  .a .t { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 30px; letter-spacing: -.02em; }
+  .a .p { font-weight: 700; font-size: 17px; }
+  .a .s { font-size: 12px; text-align: right; }
+  .a .row.now { background: #141414; color: #f7f4ee; margin: 0 -18px; padding: 14px 18px; }
+  .a .row.now .s { color: #ffb02e; font-weight: 700; }
+  .a .row.done { color: #8a857c; }
+  .a .note { font-size: 14px; line-height: 1.9; margin: 22px 0; }
+  .a .info { font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 2; border-top: 3px solid #141414; padding-top: 10px; }
+
+  /* ===== B 一日の帯 ===== */
+  .b { font-family: 'Shippori Mincho', serif; color: #2a1f14; background: linear-gradient(180deg, #f3e3c8 0%, #f8efe0 30%, #fbf7ef 55%, #efe2cf 80%, #d9c3a5 100%); padding: 36px 26px 34px; }
+  .b .name { font-size: 15px; letter-spacing: .3em; }
+  .b h2 { font-weight: 800; font-size: 40px; line-height: 1.25; margin: 28px 0 10px; }
+  .b .lead { font-size: 14px; line-height: 2; margin: 0 0 30px; }
+  .b .slot { display: grid; grid-template-columns: 138px 1fr; padding: 18px 0; border-top: 1px solid rgba(42,31,20,.25); }
+  .b .t { font-weight: 800; font-size: 40px; line-height: 1; font-feature-settings: 'tnum'; }
+  .b .p { font-size: 17px; padding-top: 6px; }
+  .b .p small { display: block; font-size: 12px; margin-top: 4px; color: #5c4a36; }
+  .b .info { font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 13px; line-height: 1.9; margin-top: 26px; }
+
+  /* ===== C 伝票 ===== */
+  .c { background: #d8d2c4; padding: 26px 18px; }
+  .c .slip { background: #fffdf7; font-family: 'Zen Old Mincho', serif; color: #22201c; padding: 26px 22px 30px; position: relative;
+    background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 3px 3px; }
+  .c .slip::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+    background: radial-gradient(circle at 6px -2px, transparent 7px, #fffdf7 7.5px) 0 0 / 12px 10px repeat-x; }
+  .c .name { font-weight: 900; font-size: 34px; letter-spacing: .1em; }
+  .c .sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; margin: 4px 0 18px; }
+  .c .dash { border-top: 1px dashed #22201c; margin: 14px 0; }
+  .c .row { display: flex; justify-content: space-between; font-size: 16px; padding: 7px 0; }
+  .c .row .t { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+  .c .stamp { display: inline-block; border: 2px solid #b5301d; color: #b5301d; font-weight: 900; font-size: 13px; padding: 4px 8px; transform: rotate(-6deg); margin: 10px 0 0 4px; }
+  .c .note { font-size: 14px; line-height: 1.95; }
+  .c .info { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; line-height: 1.9; }
+
+  /* ===== D 大きな数字 ===== */
+  .d { background: #2b1d12; color: #f6ead6; font-family: 'Murecho', sans-serif; padding: 22px 22px 30px; }
+  .d .name { font-weight: 800; font-size: 14px; letter-spacing: .12em; display: flex; justify-content: space-between; }
+  .d .name em { font-style: normal; font-weight: 400; color: #f2a65a; }
+  .d .label { font-weight: 400; font-size: 14px; margin: 40px 0 0; }
+  .d .big { font-family: 'Dela Gothic One', sans-serif; font-size: 104px; line-height: .9; letter-spacing: -.03em; margin: 6px 0 4px; color: #f2a65a; }
+  .d .what { font-weight: 800; font-size: 28px; }
+  .d .rest { margin-top: 38px; border-top: 1px solid #6e5640; }
+  .d .rest div { display: flex; gap: 18px; padding: 12px 0; border-bottom: 1px solid #6e5640; font-size: 16px; }
+  .d .rest b { font-weight: 800; width: 56px; font-feature-settings: 'tnum'; }
+  .d .note { font-weight: 200; font-size: 15px; line-height: 2; margin: 28px 0 22px; }
+  .d .info { font-size: 13px; line-height: 1.9; color: #e9dcc6; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>七時半 — デザインの方向 4案</h1>
+  <p>どれもスマホ幅（390px）の1ページです。主役はすべて「焼き上がり時刻」で、見せ方だけ変えています。気になった案や、混ぜたい要素（例:「Aの構成でDの色」）を教えてください。</p>
+</div>
+
+<div class="board">
+
+  <!-- A -->
+  <div class="col">
+    <header><b>A</b><span>発車標</span><p>駅の時刻表の文法。等幅の数字・黒い罫線・「いま焼けている」行だけ反転。情報が一番速く読める。</p></header>
+    <div class="phone a">
+      <div class="top"><span class="name">七時半</span><span class="open">OPEN 7:00–18:00</span></div>
+      <div class="head"><span>焼き上がり</span><span>パン</span><span style="text-align:right">状況</span></div>
+      <div class="row done"><span class="t">7:30</span><span class="p">クロワッサン</span><span class="s">完売</span></div>
+      <div class="row now"><span class="t">9:00</span><span class="p">カンパーニュ</span><span class="s">焼きたて</span></div>
+      <div class="row"><span class="t">11:00</span><span class="p">角食パン</span><span class="s">予定</span></div>
+      <div class="row"><span class="t">14:00</span><span class="p">シナモンロール</span><span class="s">予定</span></div>
+      <div class="row"><span class="t">16:00</span><span class="p">くるみのバゲット</span><span class="s">予定</span></div>
+      <p class="note">パンがいちばんおいしいのは、焼けてから一時間くらい。だから時刻を書いています。</p>
+      <div class="info">火曜定休<br>灯町2-8 / 灯町駅 東口 徒歩4分<br>喫茶は 8:00–17:00 L.O.</div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <header><b>B</b><span>一日の帯</span><p>背景の色が朝から夕方へ移り、スクロールが一日の時間になる。明朝の大きな数字で静かに。</p></header>
+    <div class="phone b">
+      <div class="name">七時半</div>
+      <h2>焼けた時刻を、<br>書いておきます。</h2>
+      <p class="lead">いちばんおいしいのは、焼けてから一時間くらい。その頃に来てもらえたら、うれしいです。</p>
+      <div class="slot"><span class="t">7:30</span><span class="p">クロワッサン<small>バターは発酵バターだけ</small></span></div>
+      <div class="slot"><span class="t">9:00</span><span class="p">カンパーニュ<small>半分からお切りします</small></span></div>
+      <div class="slot"><span class="t">11:00</span><span class="p">角食パン<small>お昼前に二回目</small></span></div>
+      <div class="slot"><span class="t">14:00</span><span class="p">シナモンロール<small>喫茶でも温めて出します</small></span></div>
+      <div class="slot"><span class="t">16:00</span><span class="p">くるみのバゲット<small>夕飯のぶん</small></span></div>
+      <div class="info">7:00–18:00（喫茶 8:00–17:00 L.O.）　火曜定休<br>灯町2-8　灯町駅 東口から徒歩4分</div>
+    </div>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <header><b>C</b><span>伝票</span><p>レジの紙片を一枚渡すように。明朝と等幅、点描の紙、朱色のはんこを一つだけ。</p></header>
+    <div class="phone c">
+      <div class="slip">
+        <div class="name">七時半</div>
+        <div class="sub">BAKERY &amp; KISSA / AKARI-CHO 2-8</div>
+        <div class="dash"></div>
+        <div class="row"><span>クロワッサン</span><span class="t">7:30</span></div>
+        <div class="row"><span>カンパーニュ</span><span class="t">9:00</span></div>
+        <div class="row"><span>角食パン</span><span class="t">11:00</span></div>
+        <div class="row"><span>シナモンロール</span><span class="t">14:00</span></div>
+        <div class="row"><span>くるみのバゲット</span><span class="t">16:00</span></div>
+        <span class="stamp">本日焼成</span>
+        <div class="dash"></div>
+        <p class="note">いちばんおいしいのは、焼けてから一時間くらい。その頃に来てもらえたら、うれしいです。</p>
+        <div class="dash"></div>
+        <div class="info">OPEN 7:00–18:00 / 喫茶 L.O. 17:00<br>CLOSED 火曜<br>灯町駅 東口 徒歩4分</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- D -->
+  <div class="col">
+    <header><b>D</b><span>次の一本</span><p>「次に焼けるもの」だけを画面いっぱいに。深い焦げ茶と、焼き色のオレンジ。一瞬で用件が分かる。</p></header>
+    <div class="phone d">
+      <div class="name">七時半 <em>営業中</em></div>
+      <p class="label">次の焼き上がり</p>
+      <div class="big">11:00</div>
+      <div class="what">角食パン</div>
+      <div class="rest">
+        <div><b>14:00</b>シナモンロール</div>
+        <div><b>16:00</b>くるみのバゲット</div>
+      </div>
+      <p class="note">パンがいちばんおいしいのは、焼けてから一時間くらい。だから時刻を書いています。</p>
+      <div class="info">7:00–18:00　火曜定休<br>灯町2-8 / 灯町駅 東口 徒歩4分</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
