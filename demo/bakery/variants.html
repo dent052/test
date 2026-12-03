@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>七時半 — 色・書体・文章の3案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=BIZ+UDGothic:wght@700&family=Murecho:wght@400;900&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: #dcdcd8; color: #111; font-family: 'BIZ UDPGothic', sans-serif; }
+  .intro { padding: 32px 24px 8px; max-width: 1300px; margin: 0 auto; }
+  .intro h1 { font-size: 22px; margin: 0 0 6px; }
+  .intro p { margin: 0; font-size: 14px; line-height: 1.7; }
+  .board { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; justify-content: center; max-width: 1300px; margin: 0 auto; }
+  .col { width: 390px; max-width: 100%; }
+  .col > header { margin-bottom: 12px; }
+  .col > header b { font-size: 26px; margin-right: 8px; }
+  .col > header span { font-size: 15px; font-weight: 700; }
+  .col > header p { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #333; }
+  .phone { width: 390px; max-width: 100%; overflow: hidden; border: 1px solid #b9b9b3; }
+  .row { display: grid; grid-template-columns: 100px 1fr auto; align-items: baseline; gap: 8px; }
+
+  /* 1 看板の緑 */
+  .g { background: #f4f5f1; color: #0f2a1f; padding: 18px 18px 26px; }
+  .g .top { background: #0d5c3f; color: #fff; margin: -18px -18px 0; padding: 16px 18px 14px; display: flex; justify-content: space-between; align-items: baseline; }
+  .g .name { font-weight: 700; font-size: 24px; }
+  .g .open { font-family: 'BIZ UDGothic', monospace; font-size: 13px; }
+  .g .row { padding: 13px 0; border-bottom: 2px solid #0d5c3f; }
+  .g .t { font-family: 'BIZ UDGothic', monospace; font-weight: 700; font-size: 28px; color: #0d5c3f; }
+  .g .p { font-weight: 700; font-size: 17px; }
+  .g .s { font-size: 12px; font-weight: 700; }
+  .g .done { color: #6b7a72; } .g .done .t { color: #6b7a72; }
+  .g .now .s { background: #d93a24; color: #fff; padding: 3px 7px; }
+  .g .note { font-size: 15px; line-height: 1.85; margin: 20px 0 16px; }
+  .g .info { font-size: 13px; line-height: 1.9; }
+
+  /* 2 黄色い朝 */
+  .y { background: #ffd23f; color: #111; padding: 22px 20px 28px; font-family: 'Murecho', sans-serif; }
+  .y .name { font-weight: 900; font-size: 30px; letter-spacing: -.02em; }
+  .y .open { font-size: 13px; margin: 2px 0 22px; }
+  .y .row { padding: 10px 0; border-top: 2px solid #111; }
+  .y .t { font-weight: 900; font-size: 34px; letter-spacing: -.03em; font-feature-settings: 'tnum'; }
+  .y .p { font-size: 17px; }
+  .y .s { font-size: 12px; }
+  .y .done { opacity: .45; }
+  .y .now { background: #111; color: #ffd23f; margin: 0 -20px; padding: 12px 20px; border-top: 0; }
+  .y .note { font-size: 15px; line-height: 1.85; margin: 22px 0 16px; border-top: 2px solid #111; padding-top: 16px; }
+  .y .info { font-size: 13px; line-height: 1.9; }
+
+  /* 3 店主の手書き */
+  .h { background: #fff; color: #1a1a1a; padding: 22px 20px 28px; font-family: 'BIZ UDPGothic', sans-serif; }
+  .h .name { font-family: 'Klee One', cursive; font-weight: 600; font-size: 32px; }
+  .h .open { font-size: 13px; margin: 2px 0 18px; color: #333; }
+  .h .row { padding: 12px 0; border-bottom: 1px solid #d6d6d6; }
+  .h .t { font-family: 'Klee One', cursive; font-weight: 600; font-size: 30px; }
+  .h .p { font-size: 17px; }
+  .h .s { font-size: 12px; color: #333; }
+  .h .done .t, .h .done .p { text-decoration: line-through; text-decoration-color: #1f4fa8; text-decoration-thickness: 2px; color: #777; }
+  .h .now .t { position: relative; }
+  .h .now svg { position: absolute; left: -10px; top: -6px; width: 92px; height: 52px; overflow: visible; }
+  .h .now .s { color: #1f4fa8; font-weight: 700; font-family: 'Klee One', cursive; font-size: 15px; }
+  .h .note { font-family: 'Klee One', cursive; font-size: 17px; line-height: 1.8; margin: 22px 0 16px; color: #1f4fa8; }
+  .h .info { font-size: 13px; line-height: 1.9; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>七時半 — 構成はAのまま、色・書体・文章を変えた3案</h1>
+  <p>前の4案は全部「ベージュ×焦げ茶×明朝」でした。パン屋の定番色と、和モダンの定番書体をやめています。文章も「うれしいです」系の情緒的な言い回しをやめ、店主が実際に言いそうな、具体的な情報にしました。</p>
+</div>
+<div class="board">
+
+  <div class="col">
+    <header><b>1</b><span>看板の緑</span><p>ビン緑×白×トマトの赤。書体は公共サインに使われる BIZ UD ゴシック（飾らない、読みやすい）。ヨーロッパの街角のパン屋の看板のような色。</p></header>
+    <div class="phone g">
+      <div class="top"><span class="name">七時半</span><span class="open">7:00–18:00</span></div>
+      <div class="row done"><span class="t">7:30</span><span class="p">クロワッサン</span><span class="s">売り切れ</span></div>
+      <div class="row now"><span class="t">9:00</span><span class="p">カンパーニュ</span><span class="s">焼きたて</span></div>
+      <div class="row"><span class="t">11:00</span><span class="p">角食パン</span><span class="s"></span></div>
+      <div class="row"><span class="t">14:00</span><span class="p">シナモンロール</span><span class="s"></span></div>
+      <div class="row"><span class="t">16:00</span><span class="p">くるみのバゲット</span><span class="s"></span></div>
+      <p class="note">時刻は前後10分くらいずれます。焼き色を見て出しているので。<br>食パンは13時ごろには無くなることが多いです。</p>
+      <div class="info">火曜定休／喫茶 8:00–17:00（L.O.）<br>灯町2-8　灯町駅 東口を出て、郵便局の角を右へ4分</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <header><b>2</b><span>黄色い朝</span><p>画面全体を卵黄の黄色、文字は黒だけ。Murecho の極太の数字。朝の店をいちばん強く主張する案。</p></header>
+    <div class="phone y">
+      <div class="name">七時半</div>
+      <div class="open">7:00–18:00　火曜定休</div>
+      <div class="row done"><span class="t">7:30</span><span class="p">クロワッサン</span><span class="s">売り切れ</span></div>
+      <div class="row now"><span class="t">9:00</span><span class="p">カンパーニュ</span><span class="s">焼きたて</span></div>
+      <div class="row"><span class="t">11:00</span><span class="p">角食パン</span><span class="s"></span></div>
+      <div class="row"><span class="t">14:00</span><span class="p">シナモンロール</span><span class="s"></span></div>
+      <div class="row"><span class="t">16:00</span><span class="p">くるみのバゲット</span><span class="s"></span></div>
+      <p class="note">時刻は前後10分くらいずれます。焼き色を見て出しているので。<br>食パンは13時ごろには無くなることが多いです。</p>
+      <div class="info">喫茶 8:00–17:00（L.O.）<br>灯町2-8　灯町駅 東口を出て、郵便局の角を右へ4分</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <header><b>3</b><span>店主の手書き</span><p>白い紙に黒、店主のペンの青だけ。時刻と一言を手書き風の Klee One で。売り切れは線で消し、焼きたては丸で囲む。人の手の痕跡で見せる案。</p></header>
+    <div class="phone h">
+      <div class="name">七時半</div>
+      <div class="open">7:00–18:00　火曜定休</div>
+      <div class="row done"><span class="t">7:30</span><span class="p">クロワッサン</span><span class="s">売り切れ</span></div>
+      <div class="row now"><span class="t">9:00<svg viewBox="0 0 92 52" aria-hidden="true"><path d="M8 28 C 6 10, 70 2, 84 20 C 94 36, 50 50, 22 44 C 6 40, 4 26, 18 16" fill="none" stroke="#1f4fa8" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="p">カンパーニュ</span><span class="s">焼きたて</span></div>
+      <div class="row"><span class="t">11:00</span><span class="p">角食パン</span><span class="s"></span></div>
+      <div class="row"><span class="t">14:00</span><span class="p">シナモンロール</span><span class="s"></span></div>
+      <div class="row"><span class="t">16:00</span><span class="p">くるみのバゲット</span><span class="s"></span></div>
+      <p class="note">時刻は前後10分くらいずれます。焼き色を見て出しているので。食パンは13時ごろには無くなることが多いです。</p>
+      <div class="info">喫茶 8:00–17:00（L.O.）<br>灯町2-8　灯町駅 東口を出て、郵便局の角を右へ4分</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
