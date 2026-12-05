@@ -4,7 +4,7 @@
 # Codex の作業フォルダ(CODEX_HOME)を毎回分けるので、並行して動く他の生成と画像が混ざらない。
 set -euo pipefail
 [ $# -eq 5 ] || { echo "usage: $0 <img_dir> <name> <WxH> <transparent:0|1> \"<prompt>\"" >&2; exit 2; }
-dir=$(cd "$1" && pwd); name=$2; size=$3; trans=$4; prompt=$5
+mkdir -p "$1"; dir=$(cd "$1" && pwd); name=$2; size=$3; trans=$4; prompt=$5
 out="$dir/$name.png"
 home=$(mktemp -d)
 trap 'rm -rf "$home"' EXIT
