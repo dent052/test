@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GATE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1+Code:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #111214;      /* 墨 */
+    --paper: #f2f1ec;    /* 生成り */
+    --accent: #ff5a1f;   /* アクセント（信号の朱）。ここ1か所で差し替え */
+    --font: "M PLUS 1 Code", ui-monospace, monospace;
+    --u: 8px;            /* 8bitの1マス */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--ink); color: var(--paper); }
+  body {
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus { outline: none; }
+  :focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
+  .choice:focus-visible { outline: none; }   /* 選択中は ">" と朱色で示す */
+
+  /* ---------- 画面 ---------- */
+  .screen {
+    position: fixed; inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: calc(var(--u) * 3);
+    filter: blur(0.35px);          /* 全体のうっすらピントぼけ */
+    transform-origin: 50% 50%;
+  }
+  .top, .bottom {
+    display: flex; justify-content: space-between; gap: 2em;
+    font-size: 13px; letter-spacing: .08em;
+  }
+  .bottom { align-items: flex-end; }
+  .dim { opacity: .55; }
+
+  .center {
+    align-self: center; justify-self: center;
+    display: flex; flex-direction: column; align-items: center;
+    gap: calc(var(--u) * 4);
+    text-align: center;
+  }
+
+  /* マスコット */
+  #mascot {
+    width: calc(var(--u) * 24);
+    height: calc(var(--u) * 24);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .question { font-size: 18px; letter-spacing: .04em; }
+
+  /* はい / いいえ */
+  .choices { display: flex; gap: calc(var(--u) * 6); }
+  .choice {
+    position: relative;
+    padding: 0 0 0 1.5em;
+    font-size: 18px;
+  }
+  .choice::before {
+    content: ">";
+    position: absolute; left: 0;
+    visibility: hidden;
+  }
+  .choice[aria-checked="true"] { color: var(--accent); }
+  .choice[aria-checked="true"]::before { visibility: visible; animation: blink 1s steps(1) infinite; }
+
+  /* 8bit 音量バー */
+  .volume { display: flex; align-items: center; gap: calc(var(--u) * 2); font-size: 14px; }
+  .bar { display: flex; gap: 4px; cursor: pointer; padding: 6px 0; }
+  .seg {
+    width: calc(var(--u) * 2); height: calc(var(--u) * 3);
+    border: 2px solid var(--paper);
+  }
+  .seg.on { background: var(--paper); }
+  .bar[aria-valuenow="0"] + .num { color: var(--accent); }
+  .num { width: 2ch; text-align: right; }
+  .vol-key { opacity: .55; }
+
+  @keyframes blink { 50% { visibility: hidden; } }
+
+  /* ---------- 決定後：ブラウン管オフ → 黒 ---------- */
+  .screen.off { animation: crt-off .42s steps(7) forwards; }
+  @keyframes crt-off {
+    0%   { transform: scale(1, 1); }
+    60%  { transform: scale(1, .004); }
+    100% { transform: scale(0, .004); }
+  }
+  .after {
+    position: fixed; inset: 0;
+    display: none; place-items: center;
+    font-size: 14px;
+  }
+  .after.show { display: grid; }
+  .after .cur { animation: blink 1s steps(1) infinite; }
+
+  /* ---------- フィルムグレイン & ふちのボケ ---------- */
+  #grain {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    opacity: .09;
+    mix-blend-mode: screen;
+  }
+  .defocus {
+    position: fixed; inset: 0; pointer-events: none;
+    backdrop-filter: blur(1.6px);
+    -webkit-backdrop-filter: blur(1.6px);
+    /* マスクは「どこをぼかすか」の指定だけ。色のグラデーションではない */
+    mask-image: radial-gradient(ellipse at center, transparent 45%, #000 100%);
+    -webkit-mask-image: radial-gradient(ellipse at center, transparent 45%, #000 100%);
+  }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  @media (max-width: 560px) {
+    .screen { padding: calc(var(--u) * 2); }
+    .keys { display: none; }
+    .question, .choice { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .choice[aria-checked="true"]::before, .after .cur { animation: none; }
+    .screen.off { animation: none; opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<main class="screen" id="screen">
+  <div class="top">
+    <span>00 GATE</span>
+    <span class="dim" id="clock">--:--</span>
+  </div>
+
+  <div class="center">
+    <canvas id="mascot" width="16" height="16" role="img" aria-label="踊っているマスコット"></canvas>
+
+    <p class="question" id="q">音が出ますがよろしいですか？</p>
+
+    <div class="choices" role="radiogroup" aria-labelledby="q">
+      <button class="choice" role="radio" aria-checked="true"  data-sound="on">はい</button>
+      <button class="choice" role="radio" aria-checked="false" data-sound="off">いいえ</button>
+    </div>
+
+    <div class="volume">
+      <span>音量</span>
+      <div class="bar" id="bar" role="slider" tabindex="0"
+           aria-label="音量" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5"></div>
+      <span class="num" id="num">5</span>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <span>東京 ／ アプリとゲームの開発</span>
+    <span class="dim keys">↑↓ えらぶ　←→ 音量　Enter 決定</span>
+  </div>
+</main>
+
+<div class="after" id="after" aria-live="polite">
+  <p><span id="afterText"></span><span class="cur">_</span></p>
+</div>
+
+<canvas id="grain" aria-hidden="true"></canvas>
+<div class="defocus" aria-hidden="true"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================
+     設定：素材が届いたらここを書き換える
+     ========================================================= */
+  const CONFIG = {
+    // マスコットのスプライトシート（横一列に並んだコマ）。
+    // 例: { src: "assets/mascot.png", frameW: 16, frameH: 16, frames: 4, fps: 6 }
+    // null のあいだは仮のドット絵を使う。
+    mascotSheet: null,
+    // 効果音ファイル。null のあいだは WebAudio の矩形波で鳴らす。
+    // 例: { move: "assets/se/move.wav", decide: "assets/se/decide.wav" }
+    se: null,
+    volumeSteps: 8,
+    volumeDefault: 5,
+  };
+
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const COLOR = {
+    ink: css.getPropertyValue("--ink").trim(),
+    paper: css.getPropertyValue("--paper").trim(),
+    accent: css.getPropertyValue("--accent").trim(),
+  };
+
+  /* ---------- 状態 ---------- */
+  const state = {
+    choice: 0,                 // 0 = はい, 1 = いいえ
+    volume: CONFIG.volumeDefault,
+    decided: false,
+  };
+
+  /* =========================================================
+     サウンド（8bit風の仮SE）
+     ========================================================= */
+  let ac = null, master = null;
+  const seBuffers = {};
+
+  function audio() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain();
+      master.connect(ac.destination);
+      if (CONFIG.se) loadSE();
+    }
+    if (ac.state === "suspended") ac.resume();
+    master.gain.value = (state.volume / CONFIG.volumeSteps) * 0.25;
+    return ac;
+  }
+
+  async function loadSE() {
+    for (const [k, url] of Object.entries(CONFIG.se)) {
+      try {
+        const buf = await fetch(url).then(r => r.arrayBuffer());
+        seBuffers[k] = await ac.decodeAudioData(buf);
+      } catch (e) { /* 読めなければ矩形波にフォールバック */ }
+    }
+  }
+
+  function tone(freq, start, dur, type = "square") {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, start);
+    g.gain.setValueAtTime(1, start);
+    g.gain.setValueAtTime(0, start + dur);   // 8bitらしくスパッと切る
+    o.connect(g).connect(master);
+    o.start(start); o.stop(start + dur + 0.01);
+  }
+
+  function play(name) {
+    if (state.volume === 0) return;
+    audio();
+    if (seBuffers[name]) {
+      const s = ac.createBufferSource();
+      s.buffer = seBuffers[name]; s.connect(master); s.start();
+      return;
+    }
+    const t = ac.currentTime;
+    if (name === "move")   tone(880, t, 0.04);
+    if (name === "volume") tone(440 + state.volume * 110, t, 0.05);
+    if (name === "decide") { tone(660, t, 0.06); tone(990, t + 0.07, 0.06); tone(1320, t + 0.14, 0.12); }
+  }
+
+  /* =========================================================
+     マスコット（仮のドット絵：16x16 を4コマで踊る）
+     ========================================================= */
+  const mc = document.getElementById("mascot");
+  const mx = mc.getContext("2d");
+
+  function placeholderFrame(f, blink) {
+    mx.clearRect(0, 0, 16, 16);
+    const P = (x, y, c) => { mx.fillStyle = c; mx.fillRect(x, y, 1, 1); };
+    const up = f === 1 || f === 3;               // 跳ねているコマ
+    const ox = 4, oy = up ? 4 : 5;
+    const W = COLOR.paper, K = COLOR.ink, A = COLOR.accent;
+
+    // アンテナ（コマごとに揺れる）
+    const sway = [0, -1, 0, 1][f];
+    P(ox + 3, oy - 1, W);
+    P(ox + 3 + sway, oy - 2, W);
+    P(ox + 3 + sway, oy - 3, A);
+
+    // からだ
+    const rows = [[2, 5], [1, 6], [0, 7], [0, 7], [0, 7], [0, 7], [1, 6]];
+    rows.forEach(([a, b], y) => { for (let x = a; x <= b; x++) P(ox + x, oy + y, W); });
+
+    // 目と口
+    if (blink) { P(ox + 2, oy + 3, K); P(ox + 5, oy + 3, K); }
+    else { P(ox + 2, oy + 2, K); P(ox + 2, oy + 3, K); P(ox + 5, oy + 2, K); P(ox + 5, oy + 3, K); }
+    if (up) { P(ox + 3, oy + 5, K); P(ox + 4, oy + 5, K); }
+
+    // うで
+    const armUp = (side) => {
+      const x = side < 0 ? ox - 1 : ox + 8, x2 = side < 0 ? ox - 2 : ox + 9;
+      P(x, oy + 2, W); P(x2, oy + 1, W); P(x2, oy, W);
+    };
+    const armDown = (side) => {
+      const x = side < 0 ? ox - 1 : ox + 8;
+      P(x, oy + 3, W); P(x, oy + 4, W);
+    };
+    if (f === 1) { armUp(-1); armDown(1); }
+    else if (f === 3) { armDown(-1); armUp(1); }
+    else { armDown(-1); armDown(1); }
+
+    // あし
+    const legY = oy + 7;
+    const leftLift = f === 1, rightLift = f === 3;
+    P(ox + 2, legY, W); if (!leftLift) P(ox + 2, legY + 1, W); else P(ox + 1, legY + 1, W);
+    P(ox + 5, legY, W); if (!rightLift) P(ox + 5, legY + 1, W); else P(ox + 6, legY + 1, W);
+  }
+
+  let sheet = null;
+  if (CONFIG.mascotSheet) {
+    const img = new Image();
+    img.onload = () => {
+      sheet = img;
+      mc.width = CONFIG.mascotSheet.frameW;
+      mc.height = CONFIG.mascotSheet.frameH;
+    };
+    img.src = CONFIG.mascotSheet.src;
+  }
+
+  function drawMascot(f, blink) {
+    if (sheet) {
+      const { frameW, frameH } = CONFIG.mascotSheet;
+      mx.clearRect(0, 0, frameW, frameH);
+      mx.drawImage(sheet, f * frameW, 0, frameW, frameH, 0, 0, frameW, frameH);
+    } else {
+      placeholderFrame(f % 4, blink);
+    }
+  }
+
+  /* =========================================================
+     UI
+     ========================================================= */
+  const choices = [...document.querySelectorAll(".choice")];
+  const bar = document.getElementById("bar");
+  const num = document.getElementById("num");
+
+  for (let i = 0; i < CONFIG.volumeSteps; i++) {
+    const s = document.createElement("span");
+    s.className = "seg";
+    s.dataset.i = i + 1;
+    bar.appendChild(s);
+  }
+  const segs = [...bar.children];
+
+  function render() {
+    choices.forEach((c, i) => c.setAttribute("aria-checked", String(i === state.choice)));
+    segs.forEach((s, i) => s.classList.toggle("on", i < state.volume));
+    bar.setAttribute("aria-valuenow", state.volume);
+    num.textContent = state.volume;
+  }
+
+  function select(i) {
+    if (state.decided || i === state.choice) return;
+    state.choice = i;
+    render();
+    play("move");
+  }
+
+  function setVolume(v) {
+    v = Math.max(0, Math.min(CONFIG.volumeSteps, v));
+    if (v === state.volume) return;
+    state.volume = v;
+    render();
+    if (ac) master.gain.value = (v / CONFIG.volumeSteps) * 0.25;
+    play("volume");
+  }
+
+  function decide() {
+    if (state.decided) return;
+    state.decided = true;
+    const soundOn = state.choice === 0 && state.volume > 0;
+    if (soundOn) play("decide");
+
+    const result = { sound: soundOn, volume: soundOn ? state.volume / CONFIG.volumeSteps : 0 };
+    try { localStorage.setItem("gate", JSON.stringify(result)); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("gate:done", { detail: result }));
+
+    const screen = document.getElementById("screen");
+    setTimeout(() => {
+      screen.classList.add("off");
+      setTimeout(() => {
+        screen.style.visibility = "hidden";
+        document.getElementById("afterText").textContent =
+          soundOn ? `sound on  vol ${state.volume}/${CONFIG.volumeSteps}  ` : "sound off  ";
+        document.getElementById("after").classList.add("show");
+      }, reduceMotion ? 0 : 450);
+    }, soundOn ? 320 : 80);
+  }
+
+  choices.forEach((c, i) => {
+    c.addEventListener("mouseenter", () => select(i));
+    c.addEventListener("focus", () => select(i));
+    c.addEventListener("click", () => { select(i); decide(); });
+  });
+
+  bar.addEventListener("pointerdown", (e) => {
+    const seg = e.target.closest(".seg");
+    if (!seg) return;
+    const n = Number(seg.dataset.i);
+    setVolume(n === state.volume && n === 1 ? 0 : n);   // 1つ目をもう一度押すと0
+  });
+
+  addEventListener("keydown", (e) => {
+    if (state.decided) {
+      if (e.key === "r" || e.key === "R") location.reload();   // 確認用：ゲートに戻る
+      return;
+    }
+    switch (e.key) {
+      case "ArrowUp": case "ArrowDown": case "Tab":
+        e.preventDefault();
+        select(state.choice ? 0 : 1);
+        choices[state.choice].focus({ preventScroll: true });
+        break;
+      case "ArrowLeft":  e.preventDefault(); setVolume(state.volume - 1); break;
+      case "ArrowRight": e.preventDefault(); setVolume(state.volume + 1); break;
+      case "Enter": case " ":
+        if (document.activeElement === bar && e.key === " ") return;
+        e.preventDefault(); decide(); break;
+      case "1": select(0); break;
+      case "2": select(1); break;
+    }
+  });
+
+  render();
+
+  /* =========================================================
+     時計（東京時間）
+     ========================================================= */
+  const clock = document.getElementById("clock");
+  const fmt = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
+  const tick = () => { clock.textContent = "TOKYO " + fmt.format(new Date()); };
+  tick(); setInterval(tick, 10000);
+
+  /* =========================================================
+     フィルムグレイン
+     ========================================================= */
+  const gc = document.getElementById("grain");
+  const gx = gc.getContext("2d");
+  const TILE = 160, tiles = [];
+  for (let n = 0; n < 6; n++) {
+    const t = document.createElement("canvas");
+    t.width = t.height = TILE;
+    const tx = t.getContext("2d");
+    const img = tx.createImageData(TILE, TILE);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    tx.putImageData(img, 0, 0);
+    tiles.push(gx.createPattern(t, "repeat"));
+  }
+  function sizeGrain() {
+    // 半分の解像度で描いて拡大 → 粒が少し大きく、柔らかくなる
+    gc.width = Math.ceil(innerWidth / 2);
+    gc.height = Math.ceil(innerHeight / 2);
+  }
+  sizeGrain(); addEventListener("resize", sizeGrain);
+
+  function drawGrain() {
+    const p = tiles[(Math.random() * tiles.length) | 0];
+    gx.save();
+    gx.translate(-(Math.random() * TILE) | 0, -(Math.random() * TILE) | 0);
+    gx.fillStyle = p;
+    gx.fillRect(0, 0, gc.width + TILE, gc.height + TILE);
+    gx.restore();
+  }
+
+  /* =========================================================
+     ループ
+     ========================================================= */
+  const fps = CONFIG.mascotSheet ? CONFIG.mascotSheet.fps : 6;
+  const frames = CONFIG.mascotSheet ? CONFIG.mascotSheet.frames : 4;
+  let last = 0, frame = 0, lastGrain = 0, blinkUntil = 0;
+
+  function loop(t) {
+    if (t - last > 1000 / (reduceMotion ? 2 : fps)) {
+      last = t;
+      frame = (frame + 1) % frames;
+      if (Math.random() < 0.06) blinkUntil = t + 160;
+    }
+    drawMascot(frame, t < blinkUntil);
+    if (!reduceMotion && t - lastGrain > 42) { lastGrain = t; drawGrain(); }
+    requestAnimationFrame(loop);
+  }
+  drawGrain();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
