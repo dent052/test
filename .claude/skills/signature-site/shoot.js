@@ -36,10 +36,11 @@ function inspect() {
       const hit = document.elementFromPoint(cx, cy);
       const ownText = h2 => [...h2.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !hit.closest('img,picture') && !ownText(hit)) continue;
-      boxes.push({ el, t: t.slice(0, 20), b: bb, moving });
+      boxes.push({ el, t: t.slice(0, 20), b: bb, moving, fs });
     }
   }
   const out = [];
+  for (const { t, fs } of boxes) if (fs < 11) out.push(`小さすぎる文字(${fs}px): 「${t}」`);
   for (const { t, b, moving } of boxes) {
     if (moving) continue;
     const inside = Math.max(0, Math.min(b.right, vw) - Math.max(b.left, 0)) * Math.max(0, Math.min(b.bottom, vh) - Math.max(b.top, 0));
