@@ -6,9 +6,32 @@ const path = require('path');
 
 // ページ内で実行：見えている文字の矩形を集め、重なり・はみ出しを返す
 function inspect() {
+  // 画像のその位置が不透明か（透過PNGの透明部分は「隠している」に数えない）
+  const shown = e => { for (; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.1) return false; } return true; };
+  const opaqueAt = (img, x, y) => {
+    if (!shown(img)) return false;
+    try {
+      const r = img.getBoundingClientRect(), W = img.naturalWidth, H = img.naturalHeight;
+      if (!W || !H) return false;
+      const fit = getComputedStyle(img).objectFit;
+      let sx = r.width / W, sy = r.height / H, ox = 0, oy = 0;
+      if (fit === 'contain' || fit === 'cover') {
+        const k = fit === 'contain' ? Math.min(sx, sy) : Math.max(sx, sy);
+        ox = (r.width - W * k) / 2; oy = (r.height - H * k) / 2; sx = sy = k;
+      }
+      const px = Math.floor((x - r.left - ox) / sx), py = Math.floor((y - r.top - oy) / sy);
+      if (px < 0 || py < 0 || px >= W || py >= H) return false;
+      const c = document.createElement('canvas'); c.width = c.height = 1;
+      const g = c.getContext('2d'); g.drawImage(img, px, py, 1, 1, 0, 0, 1, 1);
+      return g.getImageData(0, 0, 1, 1).data[3] > 128;
+    } catch (e) { return true; }
+  };
   const vw = innerWidth, vh = innerHeight, boxes = [];
   // 開いているダイアログがあれば、その中だけを見る（後ろの本編は隠れている前提）
   const dlg = [...document.querySelectorAll('[role=dialog]')].find(d => d.getClientRects().length && getComputedStyle(d).visibility !== 'hidden' && +getComputedStyle(d).opacity > 0.1);
+  const covered = [];
+  // pointer-events:none の画像も当たり判定に入れる
+  const pe = document.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; document.head.append(pe);
   const walker = document.createTreeWalker(dlg || document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) {
     const t = n.textContent.trim();
@@ -34,12 +57,18 @@ function inspect() {
       // 別の物（入口のダイアログなど）に覆われて見えない文字は数えない。画像の下は数える
       const cx = Math.min(Math.max(bb.left + bb.width / 2, 1), vw - 1), cy = Math.min(Math.max(top + h / 2, 1), vh - 1);
       const hit = document.elementFromPoint(cx, cy);
+      // 画像の下に隠れた小さな文字（大きな見出しが主役に重なるのは可）
+      const stack = document.elementsFromPoint(cx, cy);
+      const mine = stack.findIndex(e => e === el || el.contains(e));
+      const imgAbove = stack.slice(0, mine < 0 ? stack.length : mine).find(e => e.tagName === 'IMG' && opaqueAt(e, cx, cy));
+      if (imgAbove && fs < 48) covered.push(`画像の下に隠れた文字: 「${t.slice(0, 20)}」`);
       const ownText = h2 => [...h2.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !hit.closest('img,picture') && !ownText(hit)) continue;
       boxes.push({ el, t: t.slice(0, 20), b: bb, moving, fs });
     }
   }
-  const out = [];
+  pe.remove();
+  const out = [...covered];
   for (const { t, fs } of boxes) if (fs < 11) out.push(`小さすぎる文字(${fs}px): 「${t}」`);
   for (const { t, b, moving } of boxes) {
     if (moving) continue;
@@ -61,7 +90,7 @@ function inspect() {
   const dir = path.resolve(process.argv[2]);
   const out = path.join(dir, '_shots');
   require('fs').mkdirSync(out, { recursive: true });
-  const b = await chromium.launch();
+  const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const errors = [], issues = [];
   for (const [tag, vp] of [['pc', { width: 1440, height: 900 }], ['sp', { width: 390, height: 844 }]]) {
     const p = await b.newPage({ viewport: vp });
