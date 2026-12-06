@@ -180,5 +180,26 @@
 "b": "it4-vtuber.jpg",
 "sa": "it11/vtuber",
 "sb": "it4/vtuber"
+},
+{
+"brief": "game",
+"a": "it11-game.jpg",
+"b": "it12-game.jpg",
+"sa": "it11/game",
+"sb": "it12/game"
+},
+{
+"brief": "musician",
+"a": "it12-musician.jpg",
+"b": "it11-musician.jpg",
+"sa": "it12/musician",
+"sb": "it11/musician"
+},
+{
+"brief": "vtuber",
+"a": "it12-vtuber.jpg",
+"b": "it11-vtuber.jpg",
+"sa": "it12/vtuber",
+"sb": "it11/vtuber"
 }
 ]
