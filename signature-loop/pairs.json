@@ -222,5 +222,19 @@
 "b": "it12-vtuber.jpg",
 "sa": "it13/vtuber",
 "sb": "it12/vtuber"
+},
+{
+"brief": "musician",
+"a": "it13-musician.jpg",
+"b": "it13s-musician.jpg",
+"sa": "it13/musician",
+"sb": "it13s/musician"
+},
+{
+"brief": "vtuber",
+"a": "it13s-vtuber.jpg",
+"b": "it13-vtuber.jpg",
+"sa": "it13s/vtuber",
+"sb": "it13/vtuber"
 }
 ]
