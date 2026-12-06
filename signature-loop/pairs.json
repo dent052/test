@@ -138,5 +138,47 @@
 "b": "it5-vtuber.jpg",
 "sa": "it6/vtuber",
 "sb": "it5/vtuber"
+},
+{
+"brief": "game",
+"a": "it9-game.jpg",
+"b": "it11-game.jpg",
+"sa": "it9/game",
+"sb": "it11/game"
+},
+{
+"brief": "game",
+"a": "it11-game.jpg",
+"b": "it5-game.jpg",
+"sa": "it11/game",
+"sb": "it5/game"
+},
+{
+"brief": "musician",
+"a": "it11-musician.jpg",
+"b": "it3-musician.jpg",
+"sa": "it11/musician",
+"sb": "it3/musician"
+},
+{
+"brief": "musician",
+"a": "it6-musician.jpg",
+"b": "it11-musician.jpg",
+"sa": "it6/musician",
+"sb": "it11/musician"
+},
+{
+"brief": "vtuber",
+"a": "it11-vtuber.jpg",
+"b": "it3-vtuber.jpg",
+"sa": "it11/vtuber",
+"sb": "it3/vtuber"
+},
+{
+"brief": "vtuber",
+"a": "it11-vtuber.jpg",
+"b": "it4-vtuber.jpg",
+"sa": "it11/vtuber",
+"sb": "it4/vtuber"
 }
 ]
