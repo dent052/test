@@ -126,5 +126,20 @@
     await Promise.all(a.map(x => x.finished));
   }
 
-  window.SigMotion = { dotReveal, scramble, swap, glitch, dropLetters, idle, dotWipe, inkBleed, colorSeep, pageTurn, handwrite };
+  // 【和やか・好き】作品の絵（キャラ以外）が、ふだんは止まっていて数秒に一度だけ上の端を軸にカタッと揺れる。止めるときは戻り値の cancel()
+  function jiggle(el, { every = 2600, delay = 0 } = {}) {
+    if (calm) return { cancel() {} };
+    el.style.transformOrigin = '50% 0';
+    return el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(0)', offset: .6 }, { transform: 'rotate(-2.5deg)', offset: .65 }, { transform: 'rotate(2deg)', offset: .7 }, { transform: 'rotate(-1.5deg)', offset: .75 }, { transform: 'rotate(1deg)', offset: .8 }, { transform: 'rotate(0)', offset: .85 }, { transform: 'rotate(0)' }], { duration: every, delay, iterations: Infinity, composite: 'add' });
+  }
+
+  // 【和やか・好き】見出しの文字が1字ずつ置かれ、左右交互に2度だけ傾いて並ぶ（ばらばらに傾けない）
+  async function placeLetters(el, { step = 140 } = {}) {
+    const text = el.textContent; el.setAttribute('aria-label', text); el.textContent = '';
+    const a = [...text].map((ch, i) => { const s = document.createElement('span'); s.textContent = ch; s.setAttribute('aria-hidden', 'true'); s.style.display = 'inline-block'; s.style.rotate = (i % 2 ? 2 : -2) + 'deg'; el.appendChild(s);
+      return calm ? null : s.animate([{ scale: '1.2', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 160, delay: i * step, easing: 'ease-out', fill: 'backwards' }); }).filter(Boolean);
+    await Promise.all(a.map(x => x.finished));
+  }
+
+  window.SigMotion = { dotReveal, scramble, swap, glitch, dropLetters, idle, dotWipe, inkBleed, colorSeep, pageTurn, handwrite, jiggle, placeLetters };
 })();
