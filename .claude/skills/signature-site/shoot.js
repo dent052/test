@@ -114,7 +114,7 @@ async function contrast(src) {
     L.sort((p, q) => p - q);
     const bg = L[L.length >> 1], tx = lum(+m[0], +m[1], +m[2]);
     const ratio = (Math.max(bg, tx) + 0.05) / (Math.min(bg, tx) + 0.05);
-    const need = fs >= 24 ? 2 : 3;
+    const need = fs >= 24 ? 3 : 4.5; // WCAG: 本文 4.5、大きい文字 3
     if (ratio < need && !seen.has(t)) { seen.add(t); out.push(`読みにくい文字（コントラスト ${ratio.toFixed(1)}、必要 ${need}）: 「${t}」`); }
   }
   return out;
