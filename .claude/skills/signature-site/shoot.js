@@ -92,7 +92,32 @@ function inspect() {
     const small = Math.min(A.b.width * A.b.height, B.b.width * B.b.height);
     if (w > 0 && h > 0 && w * h > small * 0.15) out.push(`重なり: 「${A.t}」と「${B.t}」`);
   }
+  window.__tb = boxes.filter(x => !x.moving && x.b.width > 8).map(x => ({ t: x.t, c: getComputedStyle(x.el).color, b: x.b, fs: x.fs }));
   return [...new Set(out)];
+}
+
+// ページ内で実行：inspect が残した文字の矩形ごとに、背後の明るさと文字色のコントラスト比を測る
+async function contrast(src) {
+  const im = new Image(); im.src = src; await im.decode();
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const lum = (r, gg, b) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b); };
+  const out = [], seen = new Set();
+  for (const { t, c: col, b, fs } of window.__tb || []) {
+    const m = col.match(/[\d.]+/g); if (!m || (m[3] !== undefined && +m[3] < 0.3)) continue;
+    // 文字のすぐ外側の帯（上下左右 6px）を背景として測る。文字の内側は文字色を拾うので使わない
+    const L = [], pad = 6;
+    const ring = (x, y, w, h) => { x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y)); w = Math.min(c.width - x, Math.ceil(w)); h = Math.min(c.height - y, Math.ceil(h)); if (w < 1 || h < 1) return; const d = g.getImageData(x, y, w, h).data; for (let i = 0; i < d.length; i += 8) L.push(lum(d[i], d[i + 1], d[i + 2])); };
+    ring(b.left - pad, b.top - pad, b.width + 2 * pad, pad); ring(b.left - pad, b.bottom, b.width + 2 * pad, pad);
+    ring(b.left - pad, b.top, pad, b.height); ring(b.right, b.top, pad, b.height);
+    if (L.length < 10) continue;
+    L.sort((p, q) => p - q);
+    const bg = L[L.length >> 1], tx = lum(+m[0], +m[1], +m[2]);
+    const ratio = (Math.max(bg, tx) + 0.05) / (Math.min(bg, tx) + 0.05);
+    const need = fs >= 24 ? 2 : 3;
+    if (ratio < need && !seen.has(t)) { seen.add(t); out.push(`読みにくい文字（コントラスト ${ratio.toFixed(1)}、必要 ${need}）: 「${t}」`); }
+  }
+  return out;
 }
 
 (async () => {
@@ -100,7 +125,7 @@ function inspect() {
   const out = path.join(dir, '_shots');
   require('fs').mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
-  const errors = [], issues = [];
+  const errors = [], issues = [], seenC = new Set();
   for (const [tag, vp] of [['pc', { width: 1440, height: 900 }], ['sp', { width: 390, height: 844 }]]) {
     const p = await b.newPage({ viewport: vp });
     p.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
@@ -109,6 +134,9 @@ function inspect() {
     const shot = async name => {
       await p.screenshot({ path: `${out}/${tag}-${name}.png` });
       for (const s of await p.evaluate(inspect)) issues.push(`${tag}-${name}: ${s}`);
+      // 文字と背後の絵のコントラスト（撮った画像の、文字の範囲の明るさの中央値と文字色を比べる）
+      const png = 'data:image/png;base64,' + require('fs').readFileSync(`${out}/${tag}-${name}.png`).toString('base64');
+      for (const s of await p.evaluate(contrast, png)) if (!seenC.has(tag + s.replace(/（.*?）/, ''))) { seenC.add(tag + s.replace(/（.*?）/, '')); issues.push(`${tag}-${name}: ${s}`); }
     };
     await shot('0-gate');
     await p.locator('[role=dialog] button').first().click({ timeout: 3000 }).catch(() => errors.push(`${tag}: 入口のボタンが見つからない`));
