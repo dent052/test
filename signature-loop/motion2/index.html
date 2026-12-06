@@ -1,0 +1,138 @@
+<meta charset="utf-8">
+<title>動きの部品 その2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Klee+One:wght@600&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+/* VOICE work
+   IDEA 試写室：小さなスクリーンが並び、それぞれの演出を再生して〇△×を付ける
+   PICTURE 各演出が実際に動いている画面そのもの
+   COLOUR 濃い墨の地、白、好きに緑、嫌いに朱
+   TYPE Zen Kaku Gothic New（演出の中だけ DotGothic16）
+   LAYOUT PCは2列、スマホは1列。各画面の下に評価 */
+:root{color-scheme:dark;--bg:#16171a;--ink:#f2f0ea;--mute:#9a978f;--line:#34353a;--good:#5fbf8a;--bad:#ff5a36;--mid:#c9b25a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;margin:0}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 10px;font-weight:900}
+.lead{color:var(--mute);margin:0;max-width:66ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 24px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.item h2{font-size:20px;margin:0 0 2px;display:flex;gap:10px;align-items:baseline}
+.item h2 b{font-variant-numeric:tabular-nums}
+.item p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.stage{position:relative;aspect-ratio:16/10;overflow:hidden;background:#000 url(a/s1.jpg) center/cover;outline:3px solid transparent;outline-offset:3px;cursor:pointer}
+.item[data-v=好き] .stage{outline-color:var(--good)}.item[data-v=嫌い] .stage{outline-color:var(--bad)}.item[data-v=普通] .stage{outline-color:var(--mid)}
+.chr{position:absolute;bottom:3%;left:62%;height:88%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 6px 4px rgba(40,60,40,.25))}
+.cap{position:absolute;left:5%;top:9%;font:700 clamp(18px,3.2vw,34px)/1.25 "Klee One",serif;color:#1f2a3a;letter-spacing:.02em}
+.small{font:14px/1.5 "Klee One",serif;color:#1f2a3a}
+.row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.row button,.again{font:inherit;font-size:14px;color:var(--ink);background:none;border:1px solid var(--line);min-height:40px;padding:0 14px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.why{flex:1 1 180px;font:inherit;font-size:16px;color:var(--ink);background:#0f1012;border:1px solid var(--line);padding:7px 10px;min-height:40px}
+.hint{position:absolute;right:8px;bottom:6px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:1px 8px}
+.out textarea{width:100%;min-height:160px;font:14px/1.5 ui-monospace,monospace;color:var(--ink);background:#0f1012;border:1px solid var(--line);padding:12px}
+.go{font:inherit;font-weight:700;background:var(--good);color:#111;border:0;padding:10px 20px;min-height:44px;cursor:pointer}
+.note{color:var(--mute);font-size:14px}
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.lead::after{content:"（動きを減らす設定がオンだと、一部の演出は止まって見えます）"}}
+</style>
+<div class="band">
+<h1>動きの部品、その2（和やか・温かい雰囲気向け）</h1>
+<p class="lead">前回は「クールな雰囲気だから合う」ものが多かったので、今回は水彩・絵本・のんびりした雰囲気向けの候補を8個作りました。番号は前回の続きです。押すともう一度再生します。「好き・普通・嫌い」を付けて、最後に結果をコピーしてチャットに貼ってください。</p>
+</div>
+<div class="band" style="padding-top:0"><div class="grid" id="g"></div></div>
+<div class="band out">
+<h2 style="margin:0 0 8px">結果</h2>
+<textarea id="res" readonly></textarea>
+<div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="go" id="copy">コピー</button><span class="note" id="msg"></span></div>
+</div>
+<script>
+{
+const C='a/c.png',S1='a/s1.jpg',S2='a/s2.jpg',N0=11;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const img=(st,src,cls='chr')=>{const i=new Image();i.src=src;i.className=cls;i.alt='';st.appendChild(i);return i};
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src});
+const fxCanvas=st=>{const c=document.createElement('canvas');c.className='fx';c.width=st.clientWidth;c.height=st.clientHeight;st.appendChild(c);return c};
+const frame=(ms,fn)=>new Promise(done=>{const t0=performance.now();const f=t=>{const e=Math.min(1,(t-t0)/ms);fn(e);e<1?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+// .chr と同じ位置（下3%・高さ88%・中心62%）
+const box=(st,im)=>{const H=st.clientHeight*.88,W=H*im.width/im.height;return{x:st.clientWidth*.62-W/2,y:st.clientHeight*.97-H,w:W,h:H}};
+const cover=(g,im,c)=>{const k=Math.max(c.width/im.width,c.height/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,(c.width-w)/2,(c.height-h)/2,w,h)};
+// 水彩のしみのように広がるマスクで、im を canvas に描き出す
+const bleed=async(st,im,ms=2600,n=22)=>{const c=fxCanvas(st),g=c.getContext('2d'),m=document.createElement('canvas');m.width=c.width;m.height=c.height;const mg=m.getContext('2d');
+  const B=Array.from({length:n},()=>({x:Math.random()*c.width,y:Math.random()*c.height,d:Math.random()*.55,r:(.12+Math.random()*.16)*Math.max(c.width,c.height),k:Array.from({length:6},()=>[Math.random()*6.28,.15+Math.random()*.3])}));
+  await frame(ms,e=>{mg.clearRect(0,0,m.width,m.height);for(const b of B){const p=Math.max(0,Math.min(1,(e-b.d)/(1-b.d)));if(!p)continue;const r=b.r*(1-(1-p)**2);
+      for(const[a,o]of b.k){const x=b.x+Math.cos(a)*r*o,y=b.y+Math.sin(a)*r*o,gr=mg.createRadialGradient(x,y,0,x,y,r*.8);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.7,'rgba(0,0,0,.9)');gr.addColorStop(1,'rgba(0,0,0,0)');mg.fillStyle=gr;mg.beginPath();mg.arc(x,y,r*.8,0,7);mg.fill()}}
+    g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height);g.drawImage(m,0,0);g.globalCompositeOperation='source-in';cover(g,im,c)});
+  return c};
+
+const D=[
+['にじんで現れる','白い紙に水彩がしみ込むように、場面があちこちから広がって現れる。最後にキャラがふわっと出る',async st=>{
+  st.style.background='#fff';const im=await load(S1);const c=await bleed(st,im);st.style.background='';c.remove();
+  const e=img(st,C);e.animate([{opacity:0,translate:'0 3%'},{opacity:1,translate:'0 0'}],{duration:700,easing:'ease-out'});await wait(700)}],
+['線から描かれる','キャラの輪郭線が上から描かれていき、あとから色が塗られる',async st=>{
+  const im=await load(C),c=fxCanvas(st),g=c.getContext('2d'),b=box(st,im);
+  const o=document.createElement('canvas');o.width=b.w|0;o.height=b.h|0;const og=o.getContext('2d');og.drawImage(im,0,0,o.width,o.height);
+  const W=o.width,H=o.height,d=og.getImageData(0,0,W,H).data,E=og.createImageData(W,H),L=i=>d[i+3]<40?255:(d[i]*.3+d[i+1]*.59+d[i+2]*.11);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=(y*W+x)*4,gx=L(i+4)-L(i-4),gy=L(i+W*4)-L(i-W*4);if(gx*gx+gy*gy>1600){E.data[i]=52;E.data[i+1]=44;E.data[i+2]=40;E.data[i+3]=230}}
+  const ec=document.createElement('canvas');ec.width=W;ec.height=H;ec.getContext('2d').putImageData(E,0,0);
+  const strip=(src,front)=>{for(let x=0;x<W;x+=6){const h=Math.max(0,Math.min(H,front+Math.sin(x*.06)*18));if(h)g.drawImage(src,x,0,6,h,b.x+x,b.y,6,h)}};
+  await frame(2600,e=>{g.clearRect(0,0,c.width,c.height);strip(ec,e/.6*H*1.1);if(e>.45){g.globalAlpha=.9;strip(o,(e-.45)/.55*H*1.15);g.globalAlpha=1}});
+  img(st,C);c.remove()}],
+['紙がめくれる','場面が本のページのようにめくれて、次の場面が出てくる',async st=>{
+  st.style.backgroundImage=`url(${S2})`;st.style.perspective='1800px';
+  const p=document.createElement('div');Object.assign(p.style,{position:'absolute',inset:0,background:`url(${S1}) center/cover`,transformOrigin:'left center',backfaceVisibility:'hidden',zIndex:3,boxShadow:'0 0 30px rgba(0,0,0,.25)'});p.className='cap-page';
+  const sh=document.createElement('div');Object.assign(sh.style,{position:'absolute',inset:0,background:'linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.35))',opacity:0});p.appendChild(sh);
+  const e=img(p,C);st.appendChild(p);await wait(700);
+  sh.animate([{opacity:0},{opacity:1}],{duration:1100,fill:'forwards'});
+  await p.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-100deg)'}],{duration:1300,easing:'cubic-bezier(.45,.05,.4,1)',fill:'forwards'}).finished;
+  p.remove();const e2=img(st,C);e2.animate([{opacity:0},{opacity:1}],{duration:500});await wait(1600);st.style.backgroundImage='';st.style.perspective=''}],
+['ハンコを押す','名前が朱色のハンコのように、とんと押される。押した瞬間だけ画面が少し揺れる',async st=>{
+  img(st,C);const el=document.createElement('div');el.className='cap';Object.assign(el.style,{font:'clamp(22px,3.4vw,40px)/1.1 "Yuji Syuku",serif',color:'#c8432b',mixBlendMode:'multiply'});el.textContent='しおさい放送';st.appendChild(el);
+  el.animate([{transform:'scale(1.9) rotate(-8deg)',opacity:0},{transform:'scale(1) rotate(-3deg)',opacity:1,offset:.6},{transform:'scale(.98) rotate(-3deg)',opacity:.92}],{duration:420,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'});
+  await wait(260);st.animate([{translate:'0 0'},{translate:'2px 3px'},{translate:'-2px -1px'},{translate:'0 0'}],{duration:180});await wait(1200)}],
+['ぴょんと跳ねて来る','キャラが横からぴょんぴょんと跳ねて来て、着地で少しつぶれる',async st=>{
+  const e=img(st,C);e.style.transformOrigin='50% 100%';
+  await e.animate([
+    {transform:'translateX(-260%) translateY(0) scale(1,1)'},{transform:'translateX(-180%) translateY(-14%) scale(.96,1.04)',offset:.17},{transform:'translateX(-120%) translateY(0) scale(1.08,.9)',offset:.34},
+    {transform:'translateX(-120%) translateY(0) scale(1,1)',offset:.42},{transform:'translateX(-80%) translateY(-10%) scale(.97,1.03)',offset:.6},{transform:'translateX(-50%) translateY(0) scale(1.07,.92)',offset:.78},
+    {transform:'translateX(-50%) translateY(-1.5%) scale(.99,1.01)',offset:.9},{transform:'translateX(-50%) translateY(0) scale(1,1)'}],{duration:1700,easing:'ease-in-out'}).finished}],
+['花びらが舞う','色とりどりの小さな花びらが、風に乗ってゆっくり横切る',async st=>{
+  img(st,C);const c=fxCanvas(st),g=c.getContext('2d'),col=['#f4a3b5','#f7d070','#9fc8e8','#f2b48a','#b9d98a'];
+  const P=Array.from({length:34},()=>({x:-Math.random()*c.width*.8,y:Math.random()*c.height*.9,v:.8+Math.random()*1.4,s:5+Math.random()*6,a:Math.random()*6,w:.02+Math.random()*.03,c:col[Math.random()*5|0]}));
+  await frame(6500,e=>{g.clearRect(0,0,c.width,c.height);for(const p of P){p.x+=p.v*1.6;p.a+=p.w*3;p.y+=Math.sin(p.a)*.8+.35;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(1,Math.abs(Math.cos(p.a*1.3))+.2);g.fillStyle=p.c;g.globalAlpha=.85;g.beginPath();g.ellipse(0,0,p.s,p.s*.55,0,0,7);g.fill();g.restore()}});c.remove()}],
+['手書きで書かれる','見出しが、ペンで書くように左から1字ずつ書かれていく',async st=>{
+  img(st,C);const el=document.createElement('div');el.className='cap';el.style.fontSize='clamp(24px,4vw,46px)';st.appendChild(el);
+  for(const[i,ch]of[...'しおさい放送'].entries()){const s=document.createElement('span');s.textContent=ch;s.style.display='inline-block';el.appendChild(s);
+    s.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:320,delay:i*260,easing:'ease-in-out',fill:'backwards'})}
+  await wait(2000)}],
+['色が後からしみ込む','鉛筆の下描きのような場面に、色があちこちからしみ込んでいく',async st=>{
+  const im=await load(S1),c0=fxCanvas(st),g0=c0.getContext('2d');g0.filter='grayscale(1) contrast(1.25) brightness(1.08)';cover(g0,im,c0);
+  const e=img(st,C);e.style.zIndex=3;e.style.filter='grayscale(1) contrast(1.2)';await wait(600);
+  e.style.transition='filter 2s 1s';e.style.filter='drop-shadow(0 6px 4px rgba(40,60,40,.25))';
+  const c=await bleed(st,im,2600,22);c0.remove();c.remove();e.style.transition='';await wait(200)}],
+];
+
+let S={};try{S=JSON.parse(localStorage.getItem('motionpick2')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('motionpick2',JSON.stringify(S))}catch(e){}};
+const g=document.getElementById('g');
+g.innerHTML=D.map((d,i)=>`<div class="item" id="m${i}"><h2><b>${i+N0}</b>${d[0]}</h2><p>${d[1]}</p>
+<div class="stage" id="s${i}" role="button" tabindex="0" aria-label="${i+N0}番の演出をもう一度再生"><span class="hint">押すと再生</span></div>
+<div class="row">${['好き','普通','嫌い'].map(v=>`<button data-i="${i}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}<input class="why" data-i="${i}" id="w${i}" placeholder="理由（任意）"></div></div>`).join('');
+const busy={};
+const play=async i=>{if(busy[i])return;busy[i]=1;const st=document.getElementById('s'+i);st.querySelectorAll('img,canvas,.cap,.cap-page').forEach(n=>n.remove());st.style.filter='';
+  try{await D[i][2](st)}catch(e){console.error(e)}busy[i]=0};
+g.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){S[b.dataset.i]=Object.assign(S[b.dataset.i]||{},{v:b.dataset.v});save();render();return}
+  const st=e.target.closest('.stage');if(st)play(+st.id.slice(1))});
+g.addEventListener('keydown',e=>{const st=e.target.closest('.stage');if(st&&(e.key==='Enter'||e.key===' ')){e.preventDefault();play(+st.id.slice(1))}});
+g.addEventListener('input',e=>{if(!e.target.matches('.why'))return;const i=e.target.dataset.i;S[i]=Object.assign(S[i]||{},{w:e.target.value});save();render()});
+const render=()=>{D.forEach((_,i)=>{const s=S[i]||{},el=document.getElementById('m'+i);if(s.v)el.dataset.v=s.v;else delete el.dataset.v;
+  el.querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',s.v===b.dataset.v))});
+  document.getElementById('res').value=D.map((d,i)=>{const s=S[i]||{};return (i+N0)+' '+(s.v||'-')+' '+d[0]+(s.w?' — '+s.w.replace(/\s+/g,' '):'')}).join('\n')};
+D.forEach((_,i)=>{document.getElementById('w'+i).value=(S[i]||{}).w||''});
+document.getElementById('copy').addEventListener('click',async()=>{const t=document.getElementById('res');try{await navigator.clipboard.writeText(t.value);document.getElementById('msg').textContent='コピーしました。チャットに貼ってください'}catch(e){t.select();document.getElementById('msg').textContent='コピーできなかったので、枠の中を選んでコピーしてください'}});
+render();
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);play(+en.target.id.slice(1))}}),{threshold:.5});
+document.querySelectorAll('.stage').forEach(s=>{io.observe(s);img(s,C)});
+}
+</script>
