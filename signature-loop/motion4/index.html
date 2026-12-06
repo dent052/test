@@ -1,0 +1,128 @@
+<meta charset="utf-8">
+<title>動きの部品 その4</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Klee+One:wght@600&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+/* VOICE work
+   IDEA 試写室：小さなスクリーンが並び、それぞれの演出を再生して〇△×を付ける
+   PICTURE 各演出が実際に動いている画面そのもの
+   COLOUR 濃い墨の地、白、好きに緑、嫌いに朱
+   TYPE Zen Kaku Gothic New（演出の中だけ DotGothic16）
+   LAYOUT PCは2列、スマホは1列。各画面の下に評価 */
+:root{color-scheme:dark;--bg:#16171a;--ink:#f2f0ea;--mute:#9a978f;--line:#34353a;--good:#5fbf8a;--bad:#ff5a36;--mid:#c9b25a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;margin:0}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 10px;font-weight:900}
+.lead{color:var(--mute);margin:0;max-width:66ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 24px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.item h2{font-size:20px;margin:0 0 2px;display:flex;gap:10px;align-items:baseline}
+.item h2 b{font-variant-numeric:tabular-nums}
+.item p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.stage{position:relative;aspect-ratio:16/10;overflow:hidden;background:#000 url(a/s1.jpg) center/cover;outline:3px solid transparent;outline-offset:3px;cursor:pointer}
+.item[data-v=好き] .stage{outline-color:var(--good)}.item[data-v=嫌い] .stage{outline-color:var(--bad)}.item[data-v=普通] .stage{outline-color:var(--mid)}
+.chr{position:absolute;bottom:3%;left:62%;height:88%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 6px 4px rgba(40,60,40,.25))}
+.cap{position:absolute;left:5%;top:9%;font:700 clamp(18px,3.2vw,34px)/1.25 "Klee One",serif;color:#1f2a3a;letter-spacing:.02em}
+.small{font:14px/1.5 "Klee One",serif;color:#1f2a3a}
+.row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.row button,.again{font:inherit;font-size:14px;color:var(--ink);background:none;border:1px solid var(--line);min-height:40px;padding:0 14px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.why{flex:1 1 180px;font:inherit;font-size:16px;color:var(--ink);background:#0f1012;border:1px solid var(--line);padding:7px 10px;min-height:40px}
+.hint{position:absolute;right:8px;bottom:6px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:1px 8px}
+.out textarea{width:100%;min-height:160px;font:14px/1.5 ui-monospace,monospace;color:var(--ink);background:#0f1012;border:1px solid var(--line);padding:12px}
+.go{font:inherit;font-weight:700;background:var(--good);color:#111;border:0;padding:10px 20px;min-height:44px;cursor:pointer}
+.note{color:var(--mute);font-size:14px}
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.lead::after{content:"（動きを減らす設定がオンだと、一部の演出は止まって見えます）"}}
+</style>
+<div class="band">
+<h1>動きの部品、その4（キャラは止めたまま）</h1>
+<p class="lead">前回までの評価で「普通」以上だった動きを、キャラではなく作品の絵・場面の切り替え・文字に使い直しました。キャラはどれも動きません。番号は前回の続きです。</p>
+</div>
+<div class="band" style="padding-top:0"><div class="grid" id="g"></div></div>
+<div class="band out">
+<h2 style="margin:0 0 8px">結果</h2>
+<textarea id="res" readonly></textarea>
+<div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="go" id="copy">コピー</button><span class="note" id="msg"></span></div>
+</div>
+<script>
+{
+const C='a/c.png',S1='a/s1.jpg',S2='a/s2.jpg',N0=27;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const img=(st,src,cls='chr')=>{const i=new Image();i.src=src;i.className=cls;i.alt='';st.appendChild(i);return i};
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src});
+const fxCanvas=st=>{const c=document.createElement('canvas');c.className='fx';c.width=st.clientWidth;c.height=st.clientHeight;st.appendChild(c);return c};
+const frame=(ms,fn)=>new Promise(done=>{const t0=performance.now();const f=t=>{const e=Math.min(1,(t-t0)/ms);fn(e);e<1?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+// .chr と同じ位置（下3%・高さ88%・中心62%）
+const box=(st,im)=>{const H=st.clientHeight*.88,W=H*im.width/im.height;return{x:st.clientWidth*.62-W/2,y:st.clientHeight*.97-H,w:W,h:H}};
+const cover=(g,im,c)=>{const k=Math.max(c.width/im.width,c.height/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,(c.width-w)/2,(c.height-h)/2,w,h)};
+// 水彩のしみのように広がるマスクで、im を canvas に描き出す
+const bleed=async(st,im,ms=2600,n=22)=>{const c=fxCanvas(st),g=c.getContext('2d'),m=document.createElement('canvas');m.width=c.width;m.height=c.height;const mg=m.getContext('2d');
+  const B=Array.from({length:n},()=>({x:Math.random()*c.width,y:Math.random()*c.height,d:Math.random()*.55,r:(.12+Math.random()*.16)*Math.max(c.width,c.height),k:Array.from({length:6},()=>[Math.random()*6.28,.15+Math.random()*.3])}));
+  await frame(ms,e=>{mg.clearRect(0,0,m.width,m.height);for(const b of B){const p=Math.max(0,Math.min(1,(e-b.d)/(1-b.d)));if(!p)continue;const r=b.r*(1-(1-p)**2);
+      for(const[a,o]of b.k){const x=b.x+Math.cos(a)*r*o,y=b.y+Math.sin(a)*r*o,gr=mg.createRadialGradient(x,y,0,x,y,r*.8);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.7,'rgba(0,0,0,.9)');gr.addColorStop(1,'rgba(0,0,0,0)');mg.fillStyle=gr;mg.beginPath();mg.arc(x,y,r*.8,0,7);mg.fill()}}
+    g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height);g.drawImage(m,0,0);g.globalCompositeOperation='source-in';cover(g,im,c)});
+  return c};
+
+const W=['a/w-kitchen.jpg',S2,'a/w-lighthouse.jpg'];
+const work=(st,src,css)=>{const w=document.createElement('div');w.className='cap-page';Object.assign(w.style,{position:'absolute',background:`url(${src}) center/cover`,zIndex:2},css);st.appendChild(w);return w};
+const D=[
+['作品の絵が、ときどきカタッと揺れる','場面に置いた作品の絵が、ふだんは止まっていて、数秒に一度だけ上の端を軸に小さく揺れる（20番をキャラから作品へ）',async st=>{
+  img(st,C);const a=work(st,W[0],{left:'5%',top:'10%',width:'24%',aspectRatio:'16/9',rotate:'-3deg',boxShadow:'0 6px 14px rgba(0,0,0,.25)',transformOrigin:'50% 0'}),b=work(st,W[2],{left:'22%',top:'40%',width:'17%',aspectRatio:'1',rotate:'4deg',boxShadow:'0 6px 14px rgba(0,0,0,.25)',transformOrigin:'50% 0'});
+  const k=[{transform:'rotate(0)'},{transform:'rotate(0)',offset:.6},{transform:'rotate(-2.5deg)',offset:.65},{transform:'rotate(2deg)',offset:.7},{transform:'rotate(-1.5deg)',offset:.75},{transform:'rotate(1deg)',offset:.8},{transform:'rotate(0)',offset:.85},{transform:'rotate(0)'}];
+  a.animate(k,{duration:2600,iterations:3});await b.animate(k,{duration:2600,iterations:3,delay:900}).finished}],
+['紙芝居で、見出しごと切り替わる','場面と見出し・日付が一緒に紙芝居のように横へ引き抜かれ、次の回の場面と文字が出る。キャラは手前で動かない（24番をセクション切り替えの形で）',async st=>{
+  const cap=(p,t,d)=>{const e=document.createElement('div');e.className='cap';e.style.fontSize='clamp(18px,2.6vw,30px)';e.style.maxWidth='46%';e.innerHTML=`${t}<div class="small" style="font-size:clamp(13px,1.6vw,17px);margin-top:6px">${d}</div>`;p.appendChild(e)};
+  st.style.backgroundImage=`url(${S2})`;const under=document.createElement('div');under.className='cap-page';Object.assign(under.style,{position:'absolute',inset:0,zIndex:1});cap(under,'夏まつり出張ライブ','8月14日 ／ 商店街の通り');st.appendChild(under);
+  const p=document.createElement('div');p.className='cap-page';Object.assign(p.style,{position:'absolute',inset:0,background:`url(${S1}) center/cover`,zIndex:3,boxShadow:'-8px 0 18px rgba(0,0,0,.25)'});cap(p,'しおさい放送 第12回','7月20日 ／ 岬の公開録音');st.appendChild(p);
+  const e=img(st,C);e.style.zIndex=5;
+  await wait(900);await p.animate([{transform:'translateX(0)'},{transform:'translateX(45%)',offset:.4},{transform:'translateX(45%)',offset:.62},{transform:'translateX(102%)'}],{duration:1900,easing:'ease-in-out',fill:'forwards'}).finished;
+  await wait(1600);p.remove();under.remove();st.style.backgroundImage=''}],
+['1字ずつ置かれる（傾きを揃えた版）','見出しの文字が1字ずつ置かれる。傾きはばらばらにせず、左右交互にごく小さく揃える（26番の直し）',async st=>{
+  img(st,C);const el=document.createElement('div');el.className='cap';el.style.fontSize='clamp(22px,3.4vw,40px)';st.appendChild(el);
+  [...'しおさい放送'].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.display='inline-block';s.style.rotate=(i%2?2:-2)+'deg';el.appendChild(s);
+    s.animate([{scale:'1.2',opacity:0},{scale:'1',opacity:1}],{duration:160,delay:i*140,easing:'ease-out',fill:'backwards'})});
+  await wait(1900)}],
+['作品の絵がにじんで現れる','作品の絵が、水彩のしみのように広がって現れ、縁はにじんだ形のまま残る（11番を入口ではなく作品に）',async st=>{
+  img(st,C);const box=work(st,'',{left:'4%',top:'10%',width:'46%',aspectRatio:'16/10',background:'none'});const im=await load(W[1]);
+  const c=document.createElement('canvas');c.width=box.clientWidth;c.height=box.clientHeight;c.style.cssText='position:absolute;inset:0;width:100%;height:100%';box.appendChild(c);const g=c.getContext('2d');
+  const m=document.createElement('canvas');m.width=c.width;m.height=c.height;const mg=m.getContext('2d'),M=Math.max(c.width,c.height);
+  const B=Array.from({length:16},()=>({x:c.width*(.15+Math.random()*.7),y:c.height*(.15+Math.random()*.7),d:Math.random()*.5,r:(.16+Math.random()*.14)*M,k:Array.from({length:6},()=>[Math.random()*6.28,.1+Math.random()*.25])}));
+  await frame(2400,e=>{mg.clearRect(0,0,m.width,m.height);for(const b of B){const p=Math.max(0,Math.min(1,(e-b.d)/(1-b.d)));if(!p)continue;const r=b.r*(1-(1-p)**2);
+      for(const[a,o]of b.k){const x=b.x+Math.cos(a)*r*o,y=b.y+Math.sin(a)*r*o,gr=mg.createRadialGradient(x,y,0,x,y,r*.8);gr.addColorStop(0,'#000');gr.addColorStop(.75,'rgba(0,0,0,.95)');gr.addColorStop(1,'rgba(0,0,0,0)');mg.fillStyle=gr;mg.beginPath();mg.arc(x,y,r*.8,0,7);mg.fill()}}
+    g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height);g.drawImage(m,0,0);g.globalCompositeOperation='source-in';cover(g,im,c)});
+  await wait(1200)}],
+['ゆるい形の窓で作品が切り替わる','作品の絵が丸く柔らかい形の中に出て、切り替えるたびに形が変わりながら次の作品になる（22番を作品の切り替えに）',async st=>{
+  img(st,C);const w=work(st,W[0],{left:'5%',top:'10%',width:'42%',aspectRatio:'4/3',borderRadius:'50%'});
+  const R=['46% 54% 58% 42% / 44% 46% 54% 56%','57% 43% 40% 60% / 52% 60% 40% 48%','42% 58% 52% 48% / 58% 42% 58% 42%'];
+  await w.animate([{scale:'0',borderRadius:'50%'},{scale:'1',borderRadius:R[0]}],{duration:650,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'}).finished;
+  for(const[i,src]of[[1,W[1]],[2,W[2]],[0,W[0]]]){await wait(900);
+    await w.animate([{borderRadius:R[(i+2)%3],scale:'1'},{borderRadius:'50%',scale:'.9'}],{duration:280,easing:'ease-in',fill:'forwards'}).finished;
+    w.style.backgroundImage=`url(${src})`;await w.animate([{borderRadius:'50%',scale:'.9'},{borderRadius:R[i],scale:'1'}],{duration:420,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'}).finished}}],
+];
+
+let S={};try{S=JSON.parse(localStorage.getItem('motionpick4')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('motionpick4',JSON.stringify(S))}catch(e){}};
+const g=document.getElementById('g');
+g.innerHTML=D.map((d,i)=>`<div class="item" id="m${i}"><h2><b>${i+N0}</b>${d[0]}</h2><p>${d[1]}</p>
+<div class="stage" id="s${i}" role="button" tabindex="0" aria-label="${i+N0}番の演出をもう一度再生"><span class="hint">押すと再生</span></div>
+<div class="row">${['好き','普通','嫌い'].map(v=>`<button data-i="${i}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}<input class="why" data-i="${i}" id="w${i}" placeholder="理由（任意）"></div></div>`).join('');
+const busy={};
+const play=async i=>{if(busy[i])return;busy[i]=1;const st=document.getElementById('s'+i);st.querySelectorAll('img,canvas,.cap,.cap-page').forEach(n=>n.remove());st.style.filter='';
+  try{await D[i][2](st)}catch(e){console.error(e)}busy[i]=0};
+g.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){S[b.dataset.i]=Object.assign(S[b.dataset.i]||{},{v:b.dataset.v});save();render();return}
+  const st=e.target.closest('.stage');if(st)play(+st.id.slice(1))});
+g.addEventListener('keydown',e=>{const st=e.target.closest('.stage');if(st&&(e.key==='Enter'||e.key===' ')){e.preventDefault();play(+st.id.slice(1))}});
+g.addEventListener('input',e=>{if(!e.target.matches('.why'))return;const i=e.target.dataset.i;S[i]=Object.assign(S[i]||{},{w:e.target.value});save();render()});
+const render=()=>{D.forEach((_,i)=>{const s=S[i]||{},el=document.getElementById('m'+i);if(s.v)el.dataset.v=s.v;else delete el.dataset.v;
+  el.querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',s.v===b.dataset.v))});
+  document.getElementById('res').value=D.map((d,i)=>{const s=S[i]||{};return (i+N0)+' '+(s.v||'-')+' '+d[0]+(s.w?' — '+s.w.replace(/\s+/g,' '):'')}).join('\n')};
+D.forEach((_,i)=>{document.getElementById('w'+i).value=(S[i]||{}).w||''});
+document.getElementById('copy').addEventListener('click',async()=>{const t=document.getElementById('res');try{await navigator.clipboard.writeText(t.value);document.getElementById('msg').textContent='コピーしました。チャットに貼ってください'}catch(e){t.select();document.getElementById('msg').textContent='コピーできなかったので、枠の中を選んでコピーしてください'}});
+render();
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);play(+en.target.id.slice(1))}}),{threshold:.5});
+document.querySelectorAll('.stage').forEach(s=>{io.observe(s);img(s,C)});
+}
+</script>
