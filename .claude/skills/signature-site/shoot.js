@@ -1,5 +1,5 @@
 // usage: node shoot.js <site_dir>
-// 入口 → 本編 → メニュー各項目 を PC(1440x900) とスマホ(390x844) で撮り <site_dir>/_shots/ に保存する。
+// （入口があれば入口 →）本編 → メニュー各項目 を PC(1440x900) とスマホ(390x844) で撮り <site_dir>/_shots/ に保存する。
 // 各画面で「文字どうしの重なり」と「画面からはみ出した文字」を検出して表示する。
 const { chromium } = require('playwright');
 const path = require('path');
@@ -138,8 +138,9 @@ async function contrast(src) {
       const png = 'data:image/png;base64,' + require('fs').readFileSync(`${out}/${tag}-${name}.png`).toString('base64');
       for (const s of await p.evaluate(contrast, png)) if (!seenC.has(tag + s.replace(/（.*?）/, ''))) { seenC.add(tag + s.replace(/（.*?）/, '')); issues.push(`${tag}-${name}: ${s}`); }
     };
-    await shot('0-gate');
-    await p.locator('[role=dialog] button').first().click({ timeout: 3000 }).catch(() => errors.push(`${tag}: 入口のボタンが見つからない`));
+    // 入口の画面はもう作らない。古いサイトに残っていれば閉じてから撮る
+    const gate = p.locator('[role=dialog]:visible button').first();
+    if (await gate.count()) { await shot('0-gate'); await gate.click({ timeout: 3000 }).catch(() => {}); }
     await p.waitForTimeout(3500);
     await shot('1-main');
     const items = p.locator('nav button, nav a');
