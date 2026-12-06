@@ -1,0 +1,142 @@
+[
+{
+"brief": "game",
+"a": "it7-game.jpg",
+"b": "it9-game.jpg",
+"sa": "it7/game",
+"sb": "it9/game"
+},
+{
+"brief": "vtuber",
+"a": "it9-vtuber.jpg",
+"b": "it8-vtuber.jpg",
+"sa": "it9/vtuber",
+"sb": "it8/vtuber"
+},
+{
+"brief": "musician",
+"a": "it9-musician.jpg",
+"b": "it8-musician.jpg",
+"sa": "it9/musician",
+"sb": "it8/musician"
+},
+{
+"brief": "game",
+"a": "it7-game.jpg",
+"b": "it10-game.jpg",
+"sa": "it7/game",
+"sb": "it10/game"
+},
+{
+"brief": "game",
+"a": "it1-game.jpg",
+"b": "it8-game.jpg",
+"sa": "it1/game",
+"sb": "it8/game"
+},
+{
+"brief": "game",
+"a": "it3-game.jpg",
+"b": "it5-game.jpg",
+"sa": "it3/game",
+"sb": "it5/game"
+},
+{
+"brief": "game",
+"a": "it9-game.jpg",
+"b": "it4-game.jpg",
+"sa": "it9/game",
+"sb": "it4/game"
+},
+{
+"brief": "vtuber",
+"a": "it7-vtuber.jpg",
+"b": "it4-vtuber.jpg",
+"sa": "it7/vtuber",
+"sb": "it4/vtuber"
+},
+{
+"brief": "musician",
+"a": "it6-musician.jpg",
+"b": "it8-musician.jpg",
+"sa": "it6/musician",
+"sb": "it8/musician"
+},
+{
+"brief": "game",
+"a": "it6-game.jpg",
+"b": "it3-game.jpg",
+"sa": "it6/game",
+"sb": "it3/game"
+},
+{
+"brief": "vtuber",
+"a": "it10-vtuber.jpg",
+"b": "it2-vtuber.jpg",
+"sa": "it10/vtuber",
+"sb": "it2/vtuber"
+},
+{
+"brief": "game",
+"a": "it5-game.jpg",
+"b": "it2-game.jpg",
+"sa": "it5/game",
+"sb": "it2/game"
+},
+{
+"brief": "musician",
+"a": "it7-musician.jpg",
+"b": "it6-musician.jpg",
+"sa": "it7/musician",
+"sb": "it6/musician"
+},
+{
+"brief": "musician",
+"a": "it1-musician.jpg",
+"b": "it3-musician.jpg",
+"sa": "it1/musician",
+"sb": "it3/musician"
+},
+{
+"brief": "musician",
+"a": "it3-musician.jpg",
+"b": "it2-musician.jpg",
+"sa": "it3/musician",
+"sb": "it2/musician"
+},
+{
+"brief": "vtuber",
+"a": "it3-vtuber.jpg",
+"b": "it1-vtuber.jpg",
+"sa": "it3/vtuber",
+"sb": "it1/vtuber"
+},
+{
+"brief": "musician",
+"a": "it1-musician.jpg",
+"b": "it4-musician.jpg",
+"sa": "it1/musician",
+"sb": "it4/musician"
+},
+{
+"brief": "vtuber",
+"a": "it4-vtuber.jpg",
+"b": "it5-vtuber.jpg",
+"sa": "it4/vtuber",
+"sb": "it5/vtuber"
+},
+{
+"brief": "musician",
+"a": "it10-musician.jpg",
+"b": "it5-musician.jpg",
+"sa": "it10/musician",
+"sb": "it5/musician"
+},
+{
+"brief": "vtuber",
+"a": "it6-vtuber.jpg",
+"b": "it5-vtuber.jpg",
+"sa": "it6/vtuber",
+"sb": "it5/vtuber"
+}
+]
