@@ -83,5 +83,48 @@
     done(); c.remove();
   }
 
-  window.SigMotion = { dotReveal, scramble, swap, glitch, dropLetters, idle, dotWipe };
+  const cover = (g, im, c) => { const k = Math.max(c.width / im.width, c.height / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h); };
+  // 水彩のしみが広がる形のマスクで im を描き出す（内部用）
+  async function bleedIn(host, im, ms, n, z) {
+    const c = overlay(host), g = c.getContext('2d'); c.style.zIndex = z; const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const mg = m.getContext('2d'), M = Math.max(c.width, c.height);
+    const B = Array.from({ length: n }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, d: Math.random() * .55, r: (.12 + Math.random() * .16) * M, k: Array.from({ length: 6 }, () => [Math.random() * 6.28, .15 + Math.random() * .3]) }));
+    await frame(ms, e => { mg.clearRect(0, 0, m.width, m.height); for (const b of B) { const p = Math.max(0, Math.min(1, (e - b.d) / (1 - b.d))); if (!p) continue; const r = b.r * (1 - (1 - p) ** 2);
+      for (const [a, o] of b.k) { const x = b.x + Math.cos(a) * r * o, y = b.y + Math.sin(a) * r * o, gr = mg.createRadialGradient(x, y, 0, x, y, r * .8); gr.addColorStop(0, '#000'); gr.addColorStop(.7, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); mg.fillStyle = gr; mg.beginPath(); mg.arc(x, y, r * .8, 0, 7); mg.fill(); } }
+      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-in'; cover(g, im, c); });
+    return c;
+  }
+
+  // 【和やか・使い所を選ぶ】白い紙に水彩がしみるように、host の背景 url が広がって現れる。入口に1回だけ
+  async function inkBleed(host, url, { ms = 2600 } = {}) {
+    const im = new Image(); im.src = url; await loaded(im); const done = () => { host.style.backgroundImage = `url(${url})`; };
+    if (calm) return done(); host.style.backgroundImage = 'none'; const c = await bleedIn(host, im, ms, 22, 0); done(); c.remove();
+  }
+
+  // 【和やか・使い所を選ぶ】鉛筆の下描き（白黒）の場面に、色がしみ込んでいく。host の背景 url。chars は一緒に色が付く要素
+  async function colorSeep(host, url, chars = [], { ms = 2600 } = {}) {
+    const im = new Image(); im.src = url; await loaded(im); if (calm) return;
+    const c0 = overlay(host), g0 = c0.getContext('2d'); c0.style.zIndex = 0; g0.filter = 'grayscale(1) contrast(1.25) brightness(1.08)'; cover(g0, im, c0);
+    chars.forEach(e => { e.style.filter = 'grayscale(1)'; e.style.transition = `filter ${ms * .7}ms ${ms * .3}ms`; });
+    await wait(400); requestAnimationFrame(() => chars.forEach(e => e.style.filter = ''));
+    const c = await bleedIn(host, im, ms, 22, 0); c0.remove(); c.remove(); chars.forEach(e => e.style.transition = '');
+  }
+
+  // 【和やか・かなり場所を選ぶ】page（場面の要素）が本のページのように左を軸にめくれ、下の要素が出る。page は呼んだあと見えなくなる
+  async function pageTurn(page, { ms = 1300 } = {}) {
+    if (calm) { page.style.visibility = 'hidden'; return; }
+    page.parentElement.style.perspective = '1800px'; page.style.transformOrigin = 'left center'; page.style.backfaceVisibility = 'hidden';
+    await page.animate([{ transform: 'rotateY(0deg)', filter: 'brightness(1)' }, { transform: 'rotateY(-100deg)', filter: 'brightness(.7)' }], { duration: ms, easing: 'cubic-bezier(.45,.05,.4,1)' }).finished;
+    page.style.visibility = 'hidden';
+  }
+
+  // 【和やか・使い所を選ぶ】見出しがペンで書くように左から1字ずつ現れる。手書き系フォントの見出し1か所に
+  async function handwrite(el, { step = 260 } = {}) {
+    const text = el.textContent; if (calm) return;
+    el.textContent = ''; el.setAttribute('aria-label', text);
+    const a = [...text].map((ch, i) => { const s = document.createElement('span'); s.textContent = ch; s.setAttribute('aria-hidden', 'true'); s.style.display = 'inline-block'; el.appendChild(s);
+      return s.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 320, delay: i * step, easing: 'ease-in-out', fill: 'backwards' }); });
+    await Promise.all(a.map(x => x.finished));
+  }
+
+  window.SigMotion = { dotReveal, scramble, swap, glitch, dropLetters, idle, dotWipe, inkBleed, colorSeep, pageTurn, handwrite };
 })();
