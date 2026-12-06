@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: round.sh <loop_dir> <周の番号> <比べる前の周の番号>
-# 1周を回す：サイコロ → 3題材を terra で作る → shoot.js → タイル画像 → 前の周と terra で比較
+# 1周を回す：サイコロ → 3題材を terra で作る → shoot.js → タイル画像（審査は人。terra の審査は人と合わなかったので外した）
 # 出力：<loop_dir>/it<N>/round.txt（サイコロ、機械チェックの件数、審査の結果）。人の比較シートへの追加は Claude が行う
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); L=$1; n=$2; prev=$3
@@ -16,7 +16,6 @@ wait
 while IFS='|' read b brief; do
   c=$(node "$SK/shoot.js" it$n/$b 2>&1 | grep -c ': ' || true)
   python3 "$here/tile.py" it$n/$b tiles/it$n-$b.jpg
-  j="-"; [ -f tiles/it$prev-$b.jpg ] && j=$("$here/judge.sh" tiles/it$n-$b.jpg tiles/it$prev-$b.jpg "$b")
-  echo "$b: 機械チェック残り $c 件 / 審査（A=今回 B=it$prev）: $j" >> $out
+  echo "$b: 機械チェック残り $c 件" >> $out
 done < "$here/briefs.txt"
 cat $out
