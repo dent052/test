@@ -1,0 +1,143 @@
+<title>動きの部品比較</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE work
+   IDEA 試写室：小さなスクリーンが並び、それぞれの演出を再生して〇△×を付ける
+   PICTURE 各演出が実際に動いている画面そのもの
+   COLOUR 濃い墨の地、白、好きに緑、嫌いに朱
+   TYPE Zen Kaku Gothic New（演出の中だけ DotGothic16）
+   LAYOUT PCは2列、スマホは1列。各画面の下に評価 */
+:root{color-scheme:dark;--bg:#16171a;--ink:#f2f0ea;--mute:#9a978f;--line:#34353a;--good:#5fbf8a;--bad:#ff5a36;--mid:#c9b25a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;margin:0}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 10px;font-weight:900}
+.lead{color:var(--mute);margin:0;max-width:66ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 24px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.item h2{font-size:20px;margin:0 0 2px;display:flex;gap:10px;align-items:baseline}
+.item h2 b{font-variant-numeric:tabular-nums}
+.item p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.stage{position:relative;aspect-ratio:16/10;overflow:hidden;background:#000 url(a/scene.jpg) center/cover;outline:3px solid transparent;outline-offset:3px;cursor:pointer}
+.item[data-v=好き] .stage{outline-color:var(--good)}.item[data-v=嫌い] .stage{outline-color:var(--bad)}.item[data-v=普通] .stage{outline-color:var(--mid)}
+.chr{position:absolute;bottom:4%;left:50%;height:86%;transform:translateX(-50%);pointer-events:none}
+.cap{position:absolute;left:5%;top:9%;font:700 clamp(18px,3.2vw,34px)/1.25 "DotGothic16",monospace;color:#1c2340;letter-spacing:.02em}
+.small{font:14px/1.5 "DotGothic16",monospace;color:#1c2340}
+.row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.row button,.again{font:inherit;font-size:14px;color:var(--ink);background:none;border:1px solid var(--line);min-height:40px;padding:0 14px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.why{flex:1 1 180px;font:inherit;font-size:16px;color:var(--ink);background:#0f1012;border:1px solid var(--line);padding:7px 10px;min-height:40px}
+.hint{position:absolute;right:8px;bottom:6px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:1px 8px}
+.out textarea{width:100%;min-height:160px;font:14px/1.5 ui-monospace,monospace;color:var(--ink);background:#0f1012;border:1px solid var(--line);padding:12px}
+.go{font:inherit;font-weight:700;background:var(--good);color:#111;border:0;padding:10px 20px;min-height:44px;cursor:pointer}
+.note{color:var(--mute);font-size:14px}
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.lead::after{content:"（動きを減らす設定がオンだと、一部の演出は止まって見えます）"}}
+</style>
+<div class="band">
+<h1>動きの部品、どれが好き？</h1>
+<p class="lead">サイトに入れる演出の候補を10個、実際に動かしています。画面を押すともう一度再生します。それぞれ「好き・普通・嫌い」を付けてください（理由は任意）。最後に結果をコピーしてチャットに貼ってください。キャラは、さっき参照画像で描いた同じ子の3ポーズです。</p>
+</div>
+<div class="band" style="padding-top:0"><div class="grid" id="g"></div></div>
+<div class="band out">
+<h2 style="margin:0 0 8px">結果</h2>
+<textarea id="res" readonly></textarea>
+<div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="go" id="copy">コピー</button><span class="note" id="msg"></span></div>
+</div>
+<script>
+{
+const P=['a/p1.png','a/p2.png','a/p3.png'];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const img=(st,src,cls='chr')=>{const i=new Image();i.src=src;i.className=cls;i.alt='';st.appendChild(i);return i};
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src});
+const fxCanvas=st=>{const c=document.createElement('canvas');c.className='fx';c.width=st.clientWidth;c.height=st.clientHeight;st.appendChild(c);return c};
+// 画像を描く位置（.chr と同じ：下寄せ・高さ86%・中央）
+const box=(st,im)=>{const H=st.clientHeight*.86,W=H*im.width/im.height;return{x:(st.clientWidth-W)/2,y:st.clientHeight*.96-H,w:W,h:H}};
+
+const D=[
+['点で崩れて現れる','キャラが細かい点の集まりから組み上がる（入口や登場に）',async st=>{
+  const im=await load(P[0]);const c=fxCanvas(st),g=c.getContext('2d'),b=box(st,im);
+  const off=document.createElement('canvas');off.width=b.w|0;off.height=b.h|0;const og=off.getContext('2d');og.drawImage(im,0,0,off.width,off.height);
+  const d=og.getImageData(0,0,off.width,off.height).data,pts=[],s=4;
+  for(let y=0;y<off.height;y+=s)for(let x=0;x<off.width;x+=s){const k=(y*off.width+x)*4;if(d[k+3]>120)pts.push([x,y,`rgb(${d[k]},${d[k+1]},${d[k+2]})`,Math.random()*900])}
+  const t0=performance.now();
+  await new Promise(done=>{const f=t=>{const e=t-t0;g.clearRect(0,0,c.width,c.height);
+    for(const[x,y,col,dl]of pts){const p=Math.min(1,Math.max(0,(e-dl)/500));if(!p)continue;const q=1-(1-p)**3;g.fillStyle=col;g.fillRect(b.x+x+(1-q)*(x%7-3)*12,b.y+y-(1-q)*60,s*q,s*q)}
+    e<1500?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+  g.clearRect(0,0,c.width,c.height);img(st,P[0]);c.remove()}],
+['文字化けしてから読める','見出しがランダムな文字から1字ずつ正しい文字に変わる',async st=>{
+  img(st,P[0]);const el=document.createElement('div');el.className='cap';st.appendChild(el);
+  const T='ほしくず工房\nゲームをつくる6人',R='アイウエオカキクケコ#%&*+=<>01ABCDEF';let n=0;
+  while(n<=T.length){el.textContent=[...T].map((ch,i)=>ch==='\n'?'\n':i<n?ch:R[Math.random()*R.length|0]).join('');el.style.whiteSpace='pre';await wait(45);if(Math.random()<.5)n++}}],
+['残像を引いて移動','キャラが横に動くとき、色ずれした残像が尾を引く',async st=>{
+  const ghosts=[0,1,2,3].map(i=>{const e=img(st,P[2]);e.style.opacity=i?(.35-i*.08):1;e.style.filter=i?`hue-rotate(${i*70}deg) saturate(2)`:'';e.style.zIndex=4-i;return e});
+  const t0=performance.now();
+  await new Promise(done=>{const f=t=>{const e=(t-t0)/1100;ghosts.forEach((gh,i)=>{const k=Math.max(0,Math.min(1,e-i*.06));const q=k<.5?2*k*k:1-(-2*k+2)**2/2;gh.style.left=(22+q*56)+'%'});e<1.4?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+  ghosts.slice(1).forEach(g=>g.remove())}],
+['持ち替える','セクションが変わるたび、同じキャラが一瞬光って別のポーズと持ち物に替わる',async st=>{
+  const e=img(st,P[0]);e.style.transition='filter .12s, transform .25s';
+  for(const src of [P[1],P[2],P[0]]){await wait(900);e.style.filter='brightness(3) contrast(.5)';e.style.transform='translateX(-50%) scale(1.04,.96)';await wait(130);e.src=src;e.style.filter='';e.style.transform='translateX(-50%)'}}],
+['ドットで画面が切り替わる','四角いドットが波のように広がって次の場面に替わる',async st=>{
+  st.style.backgroundImage='url(a/scene.jpg)';img(st,P[0]);const c=fxCanvas(st),g=c.getContext('2d');const nx=await load('a/scene2.jpg');
+  const s=Math.ceil(c.width/24),cols=Math.ceil(c.width/s),rows=Math.ceil(c.height/s),t0=performance.now();
+  await new Promise(done=>{const f=t=>{const e=(t-t0)/900;g.clearRect(0,0,c.width,c.height);
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const k=Math.max(0,Math.min(1,e*2-(x+y)/(cols+rows)*1.6));if(!k)continue;const w=s*k;
+      g.save();g.beginPath();g.rect(x*s+(s-w)/2,y*s+(s-w)/2,w,w);g.clip();g.drawImage(nx,0,0,c.width,c.height);g.restore()}
+    e<1.3?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+  st.style.backgroundImage='url(a/scene2.jpg)';c.remove();await wait(1400);st.style.backgroundImage='url(a/scene.jpg)'}],
+['待機中にゆっくり揺れる','何もしていないとき、キャラが呼吸するように少し上下する',async st=>{
+  const e=img(st,P[0]);e.animate([{transform:'translateX(-50%) translateY(0) scaleY(1)'},{transform:'translateX(-50%) translateY(-1.2%) scaleY(1.012)'},{transform:'translateX(-50%) translateY(0) scaleY(1)'}],{duration:2600,iterations:3,easing:'ease-in-out'});await wait(7800)}],
+['マウスで奥行きが出る','マウス（スマホは傾き代わりに自動）に合わせて背景とキャラが逆向きに少しずれる',async st=>{
+  const e=img(st,P[0]);st.style.backgroundSize='112%';let on=true;
+  const mv=(x,y)=>{st.style.backgroundPosition=`${50-x*6}% ${50-y*6}%`;e.style.transform=`translateX(calc(-50% + ${x*18}px)) translateY(${y*8}px)`};
+  st.onmousemove=ev=>{const r=st.getBoundingClientRect();mv((ev.clientX-r.left)/r.width*2-1,(ev.clientY-r.top)/r.height*2-1)};
+  const t0=performance.now();await new Promise(done=>{const f=t=>{const k=(t-t0)/1000;if(!st.matches(':hover'))mv(Math.sin(k*1.3),Math.sin(k*.9)*.5);k<6?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+  st.onmousemove=null;st.style.backgroundSize='';st.style.backgroundPosition=''}],
+['天気が切り替わる','トグルで雨が降り、画面の色調が雨の日に変わる（晴れ⇔雨）',async st=>{
+  img(st,P[0]);const c=fxCanvas(st),g=c.getContext('2d');st.style.transition='filter .8s';st.style.filter='saturate(.75) brightness(.82) hue-rotate(-8deg)';
+  const drops=Array.from({length:160},()=>[Math.random()*c.width,Math.random()*c.height,6+Math.random()*10]);const t0=performance.now();
+  await new Promise(done=>{const f=t=>{g.clearRect(0,0,c.width,c.height);g.strokeStyle='rgba(220,235,255,.55)';g.lineWidth=1;
+    for(const d of drops){d[1]+=d[2];d[0]-=d[2]*.15;if(d[1]>c.height){d[1]=-10;d[0]=Math.random()*c.width*1.2}g.beginPath();g.moveTo(d[0],d[1]);g.lineTo(d[0]+d[2]*.3,d[1]-d[2]*2);g.stroke()}
+    t-t0<4500?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+  st.style.filter='';c.remove()}],
+['一瞬のグリッチ','切り替えの瞬間だけ、画面が横に裂けて色がずれる',async st=>{
+  const e=img(st,P[1]);const c=fxCanvas(st),g=c.getContext('2d');const bg=await load('a/scene.jpg');
+  for(let n=0;n<3;n++){await wait(700);
+    for(let k=0;k<7;k++){g.clearRect(0,0,c.width,c.height);for(let i=0;i<9;i++){const y=Math.random()*c.height,h=4+Math.random()*28,dx=(Math.random()-.5)*60;
+      g.drawImage(bg,0,y/c.height*bg.height,bg.width,h/c.height*bg.height,dx,y,c.width,h)}
+      e.style.filter=`drop-shadow(${(Math.random()-.5)*14}px 0 0 rgba(255,0,80,.8)) drop-shadow(${(Math.random()-.5)*14}px 0 0 rgba(0,220,255,.8))`;await wait(45)}
+    g.clearRect(0,0,c.width,c.height);e.style.filter=''}
+  c.remove()}],
+['見出しが1字ずつ組み上がる','大きな見出しの文字が、上から1字ずつ落ちてきて並ぶ',async st=>{
+  img(st,P[0]);const el=document.createElement('div');el.className='cap';el.style.fontSize='clamp(22px,3.6vw,44px)';st.appendChild(el);
+  [...'ほしくず工房'].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.display='inline-block';el.appendChild(s);
+    s.animate([{transform:'translateY(-120%) rotate(-12deg)',opacity:0},{transform:'translateY(8%) rotate(3deg)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:520,delay:i*110,easing:'cubic-bezier(.2,.7,.3,1.2)',fill:'backwards'})});
+  await wait(1400)}],
+];
+
+let S={};try{S=JSON.parse(localStorage.getItem('motionpick')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('motionpick',JSON.stringify(S))}catch(e){}};
+const g=document.getElementById('g');
+g.innerHTML=D.map((d,i)=>`<div class="item" id="m${i}"><h2><b>${i+1}</b>${d[0]}</h2><p>${d[1]}</p>
+<div class="stage" id="s${i}" role="button" tabindex="0" aria-label="${i+1}番の演出をもう一度再生"><span class="hint">押すと再生</span></div>
+<div class="row">${['好き','普通','嫌い'].map(v=>`<button data-i="${i}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}<input class="why" data-i="${i}" id="w${i}" placeholder="理由（任意）"></div></div>`).join('');
+const busy={};
+const play=async i=>{if(busy[i])return;busy[i]=1;const st=document.getElementById('s'+i);st.querySelectorAll('img,canvas,.cap').forEach(n=>n.remove());st.style.filter='';
+  try{await D[i][2](st)}catch(e){console.error(e)}busy[i]=0};
+g.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){S[b.dataset.i]=Object.assign(S[b.dataset.i]||{},{v:b.dataset.v});save();render();return}
+  const st=e.target.closest('.stage');if(st)play(+st.id.slice(1))});
+g.addEventListener('keydown',e=>{const st=e.target.closest('.stage');if(st&&(e.key==='Enter'||e.key===' ')){e.preventDefault();play(+st.id.slice(1))}});
+g.addEventListener('input',e=>{if(!e.target.matches('.why'))return;const i=e.target.dataset.i;S[i]=Object.assign(S[i]||{},{w:e.target.value});save();render()});
+const render=()=>{D.forEach((_,i)=>{const s=S[i]||{},el=document.getElementById('m'+i);if(s.v)el.dataset.v=s.v;else delete el.dataset.v;
+  el.querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',s.v===b.dataset.v))});
+  document.getElementById('res').value=D.map((d,i)=>{const s=S[i]||{};return (i+1)+' '+(s.v||'-')+' '+d[0]+(s.w?' — '+s.w.replace(/\s+/g,' '):'')}).join('\n')};
+D.forEach((_,i)=>{document.getElementById('w'+i).value=(S[i]||{}).w||''});
+document.getElementById('copy').addEventListener('click',async()=>{const t=document.getElementById('res');try{await navigator.clipboard.writeText(t.value);document.getElementById('msg').textContent='コピーしました。チャットに貼ってください'}catch(e){t.select();document.getElementById('msg').textContent='コピーできなかったので、枠の中を長押しで選んでコピーしてください'}});
+render();
+// 見えたら1回ずつ自動再生
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);play(+en.target.id.slice(1))}}),{threshold:.5});
+document.querySelectorAll('.stage').forEach(s=>{io.observe(s);img(s,P[0])});
+}
+</script>
