@@ -70,6 +70,15 @@ function inspect() {
   pe.remove();
   const out = [...covered];
   for (const { t, fs } of boxes) if (fs < 11) out.push(`小さすぎる文字(${fs}px): 「${t}」`);
+  // システムフォント・Noto のまま、または Web フォントが読み込めていない文字
+  const sys = /^(system-ui|-apple-system|sans-serif|serif|monospace|arial|helvetica|meiryo|hiragino.*|yu gothic|yugothic|noto sans jp|noto serif jp|ms pgothic|osaka)$/i;
+  const seenF = new Set();
+  for (const { el, t } of boxes) {
+    const fam = getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/["']/g, '');
+    if (seenF.has(fam)) continue; seenF.add(fam);
+    if (sys.test(fam)) out.push(`システムフォントのまま(${fam}): 「${t}」`);
+    else if (![...document.fonts].some(f => f.family.replace(/["']/g, '') === fam && f.status === 'loaded')) out.push(`フォントが読み込めていない(${fam}): 「${t}」`);
+  }
   for (const { t, b, moving } of boxes) {
     if (moving) continue;
     const inside = Math.max(0, Math.min(b.right, vw) - Math.max(b.left, 0)) * Math.max(0, Math.min(b.bottom, vh) - Math.max(b.top, 0));
@@ -113,6 +122,33 @@ function inspect() {
       await shot(`${i + 2}-nav${i + 1}`);
     }
   }
+  // 画像の検査：色の量（モノクロ検出）と、続く2画面の差（同じ構図の検出）。しきい値は過去30サイトと人の判定で合わせた
+  const fs = require('fs');
+  const shots = fs.readdirSync(out).filter(f => /^(pc|sp)-\d+-/.test(f) && !/-0-gate/.test(f))
+    .sort((x, y) => x.slice(0, 2).localeCompare(y.slice(0, 2)) || parseInt(x.split('-')[1]) - parseInt(y.split('-')[1]));
+  const mp = await b.newPage();
+  const stats = {};
+  for (const f of shots) {
+    stats[f] = await mp.evaluate(async src => {
+      const im = new Image(); im.src = src; await im.decode();
+      const c = document.createElement('canvas'); c.width = 160; c.height = 100;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, 160, 100);
+      const d = g.getImageData(0, 0, 160, 100).data; let col = 0;
+      for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (mx > 40 && (mx - mn) / mx > 0.25) col++; }
+      g.drawImage(im, 0, 0, 48, 30); const s = [...g.getImageData(0, 0, 48, 30).data];
+      return { col: col / (160 * 100), s };
+    }, 'data:image/png;base64,' + fs.readFileSync(path.join(out, f)).toString('base64'));
+  }
+  shots.forEach((f, i) => {
+    if (stats[f].col < 0.25) issues.push(`${f}: 色が少ない（彩度のある所が${Math.round(stats[f].col * 100)}%）。モノクロに見える`);
+    const g = shots[i - 1];
+    // 本編→最初のセクションは同じでもよい。それ以降の続く2画面を比べる
+    if (g && g.slice(0, 2) === f.slice(0, 2) && !/-1-main/.test(g)) {
+      const A = stats[g].s, B = stats[f].s; let sum = 0, n = 0;
+      for (let k = 0; k < A.length; k += 4) { sum += Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]); n += 3; }
+      if (sum / n < 8) issues.push(`${g} と ${f}: ほぼ同じ構図（差 ${Math.round(sum / n)}）。セクションごとに画面を変える`);
+    }
+  });
   await b.close();
   console.log(errors.length ? 'JSエラー:\n' + errors.join('\n') : 'JSエラーなし');
   console.log(issues.length ? '文字の問題（全部直す）:\n' + issues.join('\n') : '文字の重なり・はみ出しなし');
